@@ -99,7 +99,7 @@ export class P2P {
   }
   selam(p) { p.hT = sn(); this.de(p, { t: 'h' }); }
   ver(p, o) { if (!nes(o)) return; p.var = true; this.cb.onPeer?.(p.id, o); }
-  at(id) { const p = this.peers.get(id); if (!p) return; this.peers.delete(id); this.roleKes(p, false); pcKapat(p); this.isteyen = [...this.peers.values()].some(q => q.iste > sn()); if (p.var) this.cb.onLeave?.(id); this.bak(); }
+  at(id) { const p = this.peers.get(id); if (!p) return; this.peers.delete(id); this.roleKes(p, false); pcKapat(p); this.isteyen = [...this.peers.values()].some(q => q.iste > sn()); if (p.var) this.cb.onLeave?.(id, this.olu.has(id)); this.bak(); }
   // ----- doğrudan bağlantı -----
   pcYap(p, k) {
     pcKapat(p); const c = p.pc = new RTCPeerConnection({ iceServers: this.o.buz }), d = p.dc = c.createDataChannel('u', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 }), n = sn(); p.k = k; p.bas = n; p.gon = false; p.aday = []; let t = 0;
