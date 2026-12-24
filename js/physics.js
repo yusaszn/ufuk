@@ -155,10 +155,10 @@ export class Vehicle {
     }
   }
   statics() {
-    const L = this.w.cells[this.w.ci(this.pos.x, this.pos.z)]; if (!L) return; const p = this.pos, s = this.s, y0 = p.y - s.comY + .25, y1 = p.y - s.comY + s.H;
+    const L = this.w.cells[this.w.ci(this.pos.x, this.pos.z)]; if (!L) return; this.sn = (this.sn || 9) + 1; const p = this.pos, s = this.s, y0 = p.y - s.comY + .25, y1 = p.y - s.comY + s.H;
     let c = this.fw.x, d = this.fw.z; const l = Math.hypot(c, d) || 1; const A = this._A || (this._A = {}); A.x = p.x; A.z = p.z; A.hx = s.W / 2; A.hz = s.L / 2 * .98; A.s = c / l; A.c = d / l;
     for (const o of L) {
-      if (y1 < o.y0 || y0 > o.y1) continue; const h = o.t ? rectCirc(A, o) : rectRect(A, o); if (!h) continue; if (o.off) continue;
+      if (y1 < o.y0 || y0 > o.y1) continue; const h = o.t ? rectCirc(A, o) : rectRect(A, o); if (!h) continue; if (o.off) continue; if (o.tx !== undefined && ((p.x - o.x) * o.tx + (p.z - o.z) * o.tz < 0 || this.sn - this.rg < 4)) { this.rg = this.sn; continue; } // korkuluğun arkasında kalan araç yola geri çıkabilir
       p.x += h.nx * h.d; p.z += h.nz * h.d; A.x = p.x; A.z = p.z; const j = this.hit2D(h.px, h.pz, h.nx, h.nz, V0, 0, o.rail ? .08 : .22, o.rail ? .12 : .3);
       if (j > 1.2) this.events.push(['hit', j, h.px, p.y, h.pz, o]); else if (this.speed > 4) { this.scrape = this.speed; this.sx = h.px; this.sy = p.y - .1; this.sz = h.pz; }
     }

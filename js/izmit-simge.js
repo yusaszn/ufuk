@@ -134,7 +134,7 @@ Object.assign(HRF, { B: [[0, 0, 0, 1, .7, 1, .9, .85, .9, .65, .7, .52, 0, .52],
 for (const [y, e, x] of [['Ç', 'C', [[.5, -.06, .5, -.26, .32, -.26]]], ['Ş', 'S', [[.5, -.06, .5, -.26, .32, -.26]]], ['Ğ', 'G', [[.25, 1.24, .5, 1.14, .75, 1.24]]], ['Ö', 'O', [[.28, 1.18, .3, 1.24], [.7, 1.18, .72, 1.24]]], ['Ü', 'U', [[.24, 1.18, .26, 1.24], [.74, 1.18, .76, 1.24]]]]) HRF[y] = [...HRF[e], ...x];
 // sehir-*.js dosyalarının ortak aletleri: f(A, { W, izli, ekle, bul, mob, yok })
 const A = { THREE, uc, dort, duvar, kutu, donel, kure, kemer, pence, yaz, izden, kirma, minare, alem, cami, HS, CAM, TAS, KUR, say: () => n, isik: f => { FL = f; } };
-export function kurSimge(W, scene, Q) {
+export async function kurSimge(W, scene, Q, ara = async () => { }) {
   const B = W.B, bl = W.d.blds, yok = new Set(bl.flatMap((b, i) => b.gizli ? [i] : [])), L = [], mob = !!Q.mobile;
   const mal = std({ roughness: .85, metalness: 0, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, sh => {
     rep(sh, 'vertexShader', '#include <common>', '#include <common>\nattribute vec4 aR;varying vec4 vR;varying vec3 vP,vNn;'); rep(sh, 'vertexShader', '#include <begin_vertex>', '#include <begin_vertex>\nvR=vec4(aR.rgb*aR.rgb,aR.a);vP=position;vNn=normal;');
@@ -171,8 +171,8 @@ export function kurSimge(W, scene, Q) {
   // Seka Park iskeleleri: kıyı çizgisindeki iki parmak iskele (yaya, araca kapalı)
   for (const [x, g] of [[-2544, 64], [-2462, 60]]) ekle('Seka Park iskelesi', x, -993, 0, 1500, l => { const y = 1.95; kutu(0, g / 2, 15, g, y - .45, y, 0x9c8a70); kutu(0, g / 2, 15.3, g + .3, y - .8, y - .45, 0xb8b4aa); for (let i = 0; i * 6 < g; i++) for (const s of [-1, 1]) { donel(s * 7, 2 + i * 6, [[.35, -9], [.35, y - .5]], 7, 0x8d8a82); kutu(s * 7.2, 2 + i * 6, .1, .1, y, y + 1.05, 0x3a4246); } for (const s of [-1, 1]) for (const Y of [.55, 1.02]) kutu(s * 7.2, g / 2, .06, g - 2, y + Y, y + Y + .06, 0xb8bec0); kutu(0, g - .3, 14.4, .06, y + 1.02, y + 1.08, 0xb8bec0); for (let z = 8; z < g; z += 14) for (const s of [-1, 1]) { kutu(s * 6.6, z, .13, .13, y, y + 4.4, 0x2f3639); donel(s * 6.6, z, [[.1, y + 4.3], [.28, y + 4.5], [.28, y + 4.9], [0, y + 5.1]], 8, 0xffe9bd, 1, .95); } for (let z = 12; z < g - 5; z += 11) { kutu(0, z, 1.8, .5, y + .4, y + .48, 0x7a5636); kutu(0, z, 1.5, .4, y, y + .4, 0x8a8a86); } for (let i = 0; i < 9; i++) donel(-6 + i * 1.5, -.6, [[.13, 1], [.13, y + .75], [0, y + .85]], 7, 0x343a3c); if (!l.c) { l.c = 1; W.addBox(x, -993 + g / 2, 7.6, g / 2 + .7, 0, -9, y + 1.1); } return n; }, {});
 
-  const UP = []; // her karede çağrılan şehir işleri: u(oyuncu, dt)
-  for (const f of [s_belsa, s_resmi, s_kultur, s_saglik, s_avm, s_kampus, s_basiskele, s_cadde, s_ek, s_sahil, s_kafe, s_sokak]) try { const u = f(A, { W, izli, ekle, bul, mob, yok, scene, Q }); if (typeof u === 'function') UP.push(u); } catch (e) { console.warn('şehir dosyası', e); }
+  const UP = []; let sno = 0; // her karede çağrılan şehir işleri: u(oyuncu, dt)
+  for (const f of [s_belsa, s_resmi, s_kultur, s_saglik, s_avm, s_kampus, s_basiskele, s_cadde, s_ek, s_sahil, s_kafe, s_sokak]) try { const u = f(A, { W, izli, ekle, bul, mob, yok, scene, Q }); if (typeof u === 'function') UP.push(u); await ara(++sno / 12); } catch (e) { console.warn('şehir dosyası', e); }
   // simge alanlarında ağaç olmaz (stadyum içi, baraj gövdesi ve gölü, kule basamağı)
   const inP = (p, x, z) => { let k = 0; for (let a = 0, b = p.length - 1; a < p.length; b = a++) if (p[a][1] > z !== p[b][1] > z && x < (p[b][0] - p[a][0]) * (z - p[a][1]) / (p[b][1] - p[a][1]) + p[a][0]) k ^= 1; return k; }, bosmu = t => (t.x / 1 - 6974) ** 2 / 9216 + (t.z + 2794) ** 2 / 12544 < 1.15 || Math.hypot(t.x + 1298.1, t.z + 1427.3) < 7.5 || t.z < -8200 && t.x > -1520 && t.x < -1230 && inP(HAST, t.x, t.z) || t.z > 8140 && (t.z > 8460 ? t.y < 168.2 && inP(GOL, t.x, t.z) : t.x > 2706 && t.x < 3095 && t.z < 8440), eski = W.deco;
   { const { LC, H } = W.d, X0 = META.x0, Z0 = META.z0; for (let j = Math.floor((8474 - Z0) / 16); j < META.nz; j++) for (let i = Math.floor((2385 - X0) / 16), e = Math.ceil((3112 - X0) / 16); i <= e; i++) { const k = j * META.nx + i; if (H[k] < 166.8 && inP(GOL, X0 + i * 16, Math.min(Z0 + j * 16, 8889))) LC[k] = 8; } } // baraj gölü: su yüksekliği LC'den okunur
@@ -189,5 +189,7 @@ export function kurSimge(W, scene, Q) {
     if (dt && ++say < 8 && Math.abs(p.x - ax) + Math.abs(p.z - az) < 60) return; say = 0; ax = p.x; az = p.z; let yk = null, yd = 1e9; // karede en çok bir yapı kurulur: önce en yakındaki
     for (const l of L) { const d = Math.hypot(l.x - p.x, l.z - p.z); if (!l.m) { if (d < l.R) { if (!dt) yap(l); else if (d < yd) { yd = d; yk = l; } } } else if (d > l.R + 350) { scene.remove(l.m); l.m.geometry.dispose(); l.m = null; } if (l.m) { const u = d < 750 ? l.tam : l.ince; if (l.m.geometry.drawRange.count !== u) l.m.geometry.setDrawRange(0, u); l.m.castShadow = d < 300; } } if (yk) { yap(yk); say = 6; }
   }
-  return { yok, update, L, mat: mal };
+  // uz içindeki eksik yapılardan en yakınını kurar; kurulacak yapı kalmadıysa false
+  const siradaki = (p, uz) => { let yk = null, yd = uz; for (const l of L) if (!l.m) { const d = Math.hypot(l.x - p.x, l.z - p.z); if (d < l.R && d < yd) { yd = d; yk = l; } } if (yk) yap(yk); return !!yk; };
+  return { yok, update, siradaki, L, mat: mal };
 }

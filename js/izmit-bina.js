@@ -114,11 +114,11 @@ const AT = t => t.k === 1 && t.s > .72 && (t.r * 3.7 + 9) % 1 < .3 ? 5 : t.k;
 // ---------- renk paletleri ----------
 const DUV = [0xeae0ca, 0xe2d5b8, 0xcfab78, 0xd9b099, 0xc5ceb8, 0xeeebe3, 0xe8e5dd, 0x9f6853, 0xcfccc4, 0xbac5cb, 0xe0cd9c, 0xd6bdb0, 0xd2c4aa, 0xb9a48a, 0xc8936f, 0xe8e2d6, 0xbfb2a1, 0xdccbbf, 0xf0ede6, 0xd9d2c4], VUR = [0xffffff, 0xf4efe2, 0x8d5a45, 0xb9875a, 0x7f8b8f, 0xa9583f, 0xd8b277, 0x9aa88a], KRM = [0xa8674d, 0x9c5d46, 0xb27556, 0x8f5a47, 0xb67d60, 0x80594b, 0xa46b53, 0x94705f], SACR = [0xd9dcdc, 0xc4ccd0, 0x9fb4c0, 0xb9c4b4, 0xe4dfd0, 0x8fa3b5, 0xd0c4ae];
 
-export function kurBina(W, scene, Q) {
-  const simge = kurSimge(W, scene, Q); // simge yapılar: kendi modelleri var, genel bina çizilmez
+export async function kurBina(W, scene, Q, ara = async () => { }) {
+  const simge = await kurSimge(W, scene, Q, f => ara(f * .5)); // simge yapılar: kendi modelleri var, genel bina çizilmez
   isik.kur(W.d); const D = W.d, { X: NX, Z: NZ, Y: NY, ref, ways, blds } = D, X0 = W.x0 ?? META.x0, Z0 = W.z0 ?? META.z0, TS = 256, mob = !!Q.mobile, uT = { value: 0 }, wh = (x, z) => W.h(x, z);
   // ---------- malzemeler ----------
-  const [tA, tB] = atlas(mob ? 256 : 512), bm = std({ roughness: 1, metalness: 0 }, sh => {
+  await ara(.5); const [tA, tB] = atlas(mob ? 256 : 512); await ara(.75); const bm = std({ roughness: 1, metalness: 0 }, sh => {
     Object.assign(sh.uniforms, { tA: { value: tA }, tB: { value: tB }, uT }); rep(sh, 'vertexShader', '#include <common>', '#include <common>\nattribute vec4 aC,aK;varying vec2 vF;varying vec4 vC,vK;'); rep(sh, 'vertexShader', '#include <begin_vertex>', '#include <begin_vertex>\nvF=uv;vC=vec4(aC.rgb*aC.rgb,aC.a);vK=aK;');
     rep(sh, 'fragmentShader', '#include <common>', '#include <common>\nvarying vec2 vF;varying vec4 vC,vK;uniform highp sampler2DArray tA,tB;uniform float uNight,uT;float h21(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5);}');
     rep(sh, 'fragmentShader', '#include <map_fragment>', `vec4 kk=floor(vK+.5);vec3 tc=vec3(vF*.25,kk.x);bool isk=kk.z>1.5&&kk.z<2.5;vec4 a_=texture(tA,tc),b_=texture(tB,tc);float fw=max(fwidth(vF.x),fwidth(vF.y));if(isk){a_=vec4(.02,.02,.02,0.);b_=vec4(.5,.5,.4,0.);}diffuseColor.rgb=mix(a_.rgb,a_.rgb*vC.rgb,a_.a)*(.25+.75*vC.a);`);

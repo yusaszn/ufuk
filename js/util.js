@@ -27,8 +27,7 @@ export class Noise {
   }
   n(x, y, per = 256) {
     const xf = Math.floor(x), yf = Math.floor(y), u = x - xf, v = y - yf;
-    const m = (a) => ((a % per) + per) % per & 255;
-    const x0 = m(xf), x1 = m(xf + 1), y0 = m(yf), y1 = m(yf + 1), p = this.p, gx = this.gx, gy = this.gy;
+    let x0 = xf | 0, y0 = yf | 0, x1 = x0 + 1, y1 = y0 + 1; if (per & 255) { const q = per | 0; x0 %= q; if (x0 < 0) x0 += q; x1 = x0 + 1 === q ? 0 : x0 + 1; y0 %= q; if (y0 < 0) y0 += q; y1 = y0 + 1 === q ? 0 : y0 + 1; } x0 &= 255; x1 &= 255; y0 &= 255; y1 &= 255; const p = this.p, gx = this.gx, gy = this.gy;
     const a = p[p[x0] + y0], b = p[p[x1] + y0], c = p[p[x0] + y1], d = p[p[x1] + y1];
     const su = u * u * u * (u * (u * 6 - 15) + 10), sv = v * v * v * (v * (v * 6 - 15) + 10);
     const l0 = gx[a] * u + gy[a] * v, l1 = gx[b] * (u - 1) + gy[b] * v;

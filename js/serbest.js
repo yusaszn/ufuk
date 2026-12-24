@@ -83,7 +83,7 @@ export class Serbest {
     if (!this.on) return this.ben().pos; const o = { ...this.odk }, V = this.D.v, S = this.sky, q = S.sun.shadow; this.on = false; this.sessiz = false; if (performance.now() < this.ipb && this.toast.t > 0) this.toast.t = .01; this.gizle(false); this.birak(); document.body.classList.remove('srb'); this.R.hidden = true; this.hal.visible = false; this.hed = null; this.cam.near = this.yak; this.cam.updateProjectionMatrix(); this.golgeAyar(1); q.normalBias = this.nb; if (V) { if (V.Q === this.vq) { V.Ry = this.ry; V.Ro = this.ro; V.butce = this.bu; } V.key = null; } this.sifir(); return o;
   }
   async kapat() { // arabaya döner; araba uzaktaysa çevresi kısa bir perdenin arkasında kurulur
-    if (!this.on) return; const o = this.cik(), P = this.ben(); if (!this.IZ || Math.hypot(P.pos.x - o.x, P.pos.z - o.z) < 300) return; const g = $('gec'); g.firstElementChild.textContent = P === this.P ? 'Arabaya dönülüyor' : 'Geri dönülüyor'; g.hidden = false; await new Promise(r => setTimeout(r, 60)); try { await this.D.warm(this.ben().pos); } catch (e) { console.error(e); } g.hidden = true;
+    if (!this.on) return; const o = this.cik(), P = this.ben(); if (!this.IZ || Math.hypot(P.pos.x - o.x, P.pos.z - o.z) < 300) return; const g = $('gec'); g.firstElementChild.textContent = P === this.P ? 'Arabaya dönülüyor' : 'Geri dönülüyor'; g.hidden = false; await new Promise(r => setTimeout(r, 60)); try { await this.D.warm(this.ben().pos, null, 1); } catch (e) { console.error(e); } g.hidden = true;
   }
   getir() { const h = this.hed; if (!h || !this.akt) return; this.tik(); this.isinla(h.x, h.z, h.yaw ?? this.yaw, h.y, h.ad); }
   // ---------- main.js'in sorduğu yerler ----------
