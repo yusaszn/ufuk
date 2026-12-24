@@ -13,7 +13,7 @@ export const ENG = {
   tir: { n: 6, bt: 3.4, sq: '010101', g2: .92, d2: .4, up: .5, dn: 4.2, hd: 4.6, hr: .3, pp: 11, pr: .3, df: .56, lp: 2700, pk: [[110, .6, 1], [420, .7, 1.2]], nz: .3, jt: .06, lo: .08, ck: 1.5, cf: 1350, sat: 1.4, R: [600, 950, 1400, 1950, 2500], red: 2600, vol: 1.05, pop: 0, tu: .5, bv: .4, hw: .15 },
 };
 // kayıt türleri: üç ayrı V8 (v8, v8b, v8k), dört silindirli eski dizel (i4d) ve yeni dizel (tdi). Sentez karşılıkları aynı aileden.
-ENG.v8b = { ...ENG.v8, red: 7200 }; ENG.v8k = { ...ENG.v8, red: 6200 }; ENG.v8d.dz = 1; ENG.i4d = { ...ENG.v8d, n: 4, sq: '0110', tu: .25, bv: .1, vol: .62, kb: [420, 5.5, 'lowshelf'] }; ENG.tdi = { ...ENG.v8d, n: 4, sq: '0110', red: 4800, tu: .55, vol: .8, kb: [2300, 7, 'peaking'] };
+ENG.v8b = { ...ENG.v8, red: 7200 }; ENG.v8k = { ...ENG.v8, red: 6200 }; ENG.v8d.dz = 1; ENG.i4d = { ...ENG.v8d, n: 4, sq: '0110', tu: .25, bv: .1, vol: .62, kb: [420, 5.5, 'lowshelf'] }; ENG.i4k = { ...ENG.i4, tu: 0, bv: 0, pop: .3, lo: .26, red: 6300, vol: .88, lp: 5000, kb: [1250, 5, 'peaking'], kay: 'i4' }; /* karbüratörlü 1.6: i4 kaydı, turbosuz, çatlak */ ENG.tdi = { ...ENG.v8d, n: 4, sq: '0110', red: 4800, tu: .55, vol: .8, kb: [2300, 7, 'peaking'] };
 // kb: kayda gövde vurgusu [Hz, dB] (arazi aracı tok, kamyonet takırtılı)
 const V8 = [[700, 'v8k'], [750, 'v8b'], [800, 'v8']]; // aynı ses adını paylaşan araçların kaydı rölantiden ayrılır
 let NZ; const noise = () => { if (NZ) return NZ; const r = rng(77); NZ = new Float32Array(65536); for (let i = 0; i < 65536; i++) NZ[i] = r() * 2 - 1; return NZ; };
@@ -52,7 +52,7 @@ export class Audio {
   }
   // kayıtlı türün katmanlarını çözer; hazır olunca çalan sentezin yerini alır. En çok üç tür bellekte kalır
   rec(k) {
-    if (!this.K || !this.K.SES[k] || this.rp[k]) return; this.rp[k] = 1; this.K.sesCoz(this.c, k).then(L => { const o = Object.keys(this.rb); if (o.length > 2) { const x = o.find(q => q !== this.ek); delete this.rb[x]; delete this.rp[x]; } this.rb[k] = L; if (this.ek === k && !(this.e?.k === k && this.e.rc)) { this.job = null; this.mount(k); } }).catch(() => { this.rp[k] = 2; });
+    const kk = ENG[k]?.kay || k; if (!this.K || !this.K.SES[kk] || this.rp[k]) return; this.rp[k] = 1; this.K.sesCoz(this.c, kk).then(L => { const o = Object.keys(this.rb); if (o.length > 2) { const x = o.find(q => q !== this.ek); delete this.rb[x]; delete this.rp[x]; } this.rb[k] = L; if (this.ek === k && !(this.e?.k === k && this.e.rc)) { this.job = null; this.mount(k); } }).catch(() => { this.rp[k] = 2; });
   }
   buf(n, sr = 24000) { return this.c.createBuffer(1, n, sr); }
   mkSqueal() { // lastik çığlığı: titreyen iki perde, pürüzlü genlik; tüm değişimler döngü boyunun tam katı
@@ -73,13 +73,13 @@ export class Audio {
   // karede yarım katman (yükte ya da gaz kesik) üretilir; hepsi bitince motor değişir (telefonda takılma olmasın)
   build() {
     const J = this.job; if (!J) return; const E = ENG[J.k], c = this.c; if (this.rb[J.k]) { this.job = null; return this.mount(J.k); }
-    if (this.K === undefined || (this.K && this.K.SES[J.k] && this.rp[J.k] !== 2)) { this.rec(J.k); J.t ??= c.currentTime; if (c.currentTime - J.t < 1.2) return; } // kayıt az sonra hazır: boşuna sentez yapma
+    if (this.K === undefined || (this.K && this.K.SES[E.kay || J.k] && this.rp[J.k] !== 2)) { this.rec(J.k); J.t ??= c.currentTime; if (c.currentTime - J.t < 1.2) return; } // kayıt az sonra hazır: boşuna sentez yapma
     if (!this.bf[J.k]) {
       const q = J.i++, i = q >> 1, sr = 24000, cyc = Math.max(8, Math.round((i ? 1.35 : 2) * E.R[i] / 120)), a = synth(E, E.R[i], sr, cyc, i * 7 + 3, q % 2 ? 0 : 1); if (q % 2 === 0) J.L.push({ b: c.createBuffer(2, a.length, sr), rpm: sr * 120 * cyc / a.length }); J.L[i].b.getChannelData(q % 2).set(a); if (J.i < E.R.length * 2) return; this.bf[J.k] = J.L;
     } this.job = null; this.mount(J.k);
   }
   mount(k) {
-    const c = this.c, t = c.currentTime, E = ENG[k], G = (v, to) => { const g = c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, F = (ty, f, q, g = 0) => { const b = c.createBiquadFilter(); b.type = ty; b.frequency.value = f; b.Q.value = q; b.gain.value = g; return b; }; this.drop();
+    const c = this.c, t = c.currentTime, E = this.mo?.tur(ENG[k]) || ENG[k], G = (v, to) => { const g = c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, F = (ty, f, q, g = 0) => { const b = c.createBiquadFilter(); b.type = ty; b.frequency.value = f; b.Q.value = q; b.gain.value = g; return b; }; this.drop();
     const rc = !!this.rb[k], e = this.e = { E, k, rc, src: [] }, eg = e.eg = G(0, this.m), lg = e.lg = G(1, eg), body = e.body = rc ? F(E.kb?.[2] || 'peaking', E.kb?.[0] || 400, .8, E.kb?.[1] || 0) : F('peaking', E.pk[0][0], 1, 2); body.connect(lg); const sp = c.createChannelSplitter(2), bus = G(1, sp); bus.channelCount = 2; bus.channelCountMode = 'explicit';
     e.lp = F('lowpass', 1500, .6); e.gl = G(0, body); e.lc = F('lowpass', 1200, .5); e.gc = G(0, body); e.ib = F('bandpass', 500, 1.1); e.gi = G(0, body); sp.connect(e.lp, 0); e.lp.connect(e.gl); sp.connect(e.lc, 1); e.lc.connect(e.gc); sp.connect(e.ib, 0); e.ib.connect(e.gi);
     // tek devir hattı tüm katmanların hızını sürer: katmanlar evre kilitli kalır, geçişte vuru olmaz
@@ -88,12 +88,12 @@ export class Audio {
     // devir kesici: ateşlemeyi düzensiz aralıklarla kısan sinyal (kare hızından bağımsız)
     const lb = c.createBuffer(1, c.sampleRate, c.sampleRate), ld = lb.getChannelData(0), r = rng(3), sr = c.sampleRate; for (let q = 0; q < 15; q++) { const a = (q + r() * .22) / 15 * sr | 0, w = (.034 + r() * .008) * sr | 0; for (let i = 0; i < w && a + i < sr; i++) ld[a + i] = -Math.min(1, i / (.002 * sr), (w - i) / (.005 * sr)); } const ls = c.createBufferSource(); ls.buffer = lb; ls.loop = true; e.ld = G(0, lg.gain); ls.connect(e.ld); e.src.push(ls);
     if (E.tu) { e.tg = G(0, this.m); e.to = c.createOscillator(); e.to.frequency.value = 3000; const a = G(.34, e.tg); e.to.connect(a); e.tb = F('bandpass', 3000, 9); this.n1.connect(e.tb); e.tb.connect(e.tg); e.src.push(e.to); }
-    for (const s of e.src) if (s !== undefined && !e.L.some(q => q.s === s)) s.start(at);
+    this.mo?.tak(this, e); /* egzoz seçimi (motorses.js) */ for (const s of e.src) if (s !== undefined && !e.L.some(q => q.s === s)) s.start(at);
   }
   drop() { const e = this.e; if (!e) return; this.e = null; const t = this.c.currentTime; for (const g of [e.eg, e.tg]) if (g) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .03); } for (const s of e.src) s.stop(t + .25); setTimeout(() => { e.eg.disconnect(); e.tg?.disconnect(); if (e.tb) try { this.n1.disconnect(e.tb); } catch { } }, 400); }
   /* o: rpm, load, slip, soft, speed, rain, nos, scrape, mute. İsteğe bağlı: red (devir sınırı), cab (0-1 kabin içi boğukluk), tyre (0-1 lastik yükü) */
   update(o) {
-    const id = o.rpm; if (this.et && id > 0 && (this.nw || id < this.lo - 1)) { this.lo = Math.min(this.lo, id); this.who(); } const c = this.c; if (!c) return; if (this.job) this.build();
+    o = this.mo?.kare(this, o) || o; const id = o.rpm; if (this.et && id > 0 && (this.nw || id < this.lo - 1)) { this.lo = Math.min(this.lo, id); this.who(); } const c = this.c; if (!c) return; if (this.job) this.build();
     const t = c.currentTime, S = (p, v, k = .05) => { if (Math.abs(v - (p._v ?? 1e9)) < Math.abs(v) * .002 + 1e-5) return; p._v = v; p.setTargetAtTime(v, t, k); }, on = o.mute ? 0 : 1, sp = o.speed || 0, dt = clamp(t - (this.lt ?? t), 0, .1); this.lt = t; const e = this.e;
     if (e) {
       const E = e.E, red = o.red || this.red, idle = E.R[0]; let r = clamp(o.rpm, 400, 11000), L = clamp(o.load || 0, 0, 1); const u = clamp((r - idle) / (red - idle), 0, 1), w = Math.sin(t * 2.3) + Math.sin(t * 3.71 + 1) + Math.sin(t * 7.9 + 2) * .6;
@@ -118,7 +118,7 @@ export class Audio {
     S(this.rainS.g.gain, wet * .07, .4); S(this.nos.g.gain, on * (o.nos ? .13 : 0)); const sc = clamp((o.scrape || 0) / 20, 0, 1); S(this.scr.g.gain, on * sc * .5); S(this.scr2.g.gain, on * sc * .16); S(this.scr2.b.frequency, 800 + sp * 14);
     if (this.trk && on) { if (sp > 3) this.mv = 1; else if (this.mv && sp < .3) { this.mv = 0; this.hiss(.55, .2, 2600); this.hiss(.16, .16, 4200, .3); } } if (this.radio) this.music();
   }
-  pop(v, at = 0) { const c = this.c, e = this.e; if (!e || v < .02) return; const t = c.currentTime + at, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.pb; s.playbackRate.value = .75 + Math.random() * .5; g.gain.value = Math.min(1, v) * .75; s.connect(g); g.connect(e.eg); s.start(t, (Math.random() * 4 | 0) * .2, .17); }
+  pop(v, at = 0) { const c = this.c, e = this.e; if (!e || v < .02) return; const t = c.currentTime + at, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.pb; s.playbackRate.value = (.75 + Math.random() * .5) * (e.E.pr1 || 1); g.gain.value = Math.min(1, v) * .75 * (e.E.pv || 1); s.connect(g); g.connect(e.eg); s.start(t, (Math.random() * 4 | 0) * .2, .17); }
   // tahliye valfi: tıslama + sönerken titreyen kanat sesi
   blow(v) { const c = this.c, t = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), a = c.createGain(), o = c.createOscillator(), og = c.createGain(), D = .22 + v * .22; s.buffer = this.nb; b.type = 'bandpass'; b.Q.value = 1.4; b.frequency.setValueAtTime(3600, t); b.frequency.exponentialRampToValueAtTime(1300, t + D); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * .3, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + D); o.type = 'triangle'; o.frequency.setValueAtTime(38, t); o.frequency.linearRampToValueAtTime(20, t + D); og.gain.value = .45; a.gain.value = .6; o.connect(og); og.connect(a.gain); s.connect(b); b.connect(a); a.connect(g); g.connect(this.m); s.start(t, Math.random()); o.start(t); s.stop(t + D + .05); o.stop(t + D + .05); }
   hit(v) { const c = this.c; if (!c || c.currentTime - (this.lh || 0) < .07) return; this.lh = c.currentTime; const t = c.currentTime, k = clamp(v / 14, .08, 1), s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.nb; b.type = 'lowpass'; b.frequency.setValueAtTime(700 + k * 3800, t); b.frequency.exponentialRampToValueAtTime(120, t + .3); g.gain.setValueAtTime(k * .7, t); g.gain.exponentialRampToValueAtTime(.001, t + .16 + k * .3); s.connect(b); b.connect(g); g.connect(this.m); s.start(t, Math.random()); s.stop(t + .6); this.tone(75, 34, .2, k * .6, 'sine'); }
@@ -129,7 +129,7 @@ export class Audio {
   ding() { this.tone(880, 880, .25, .16); this.tone(1318, 1318, .4, .14, 'triangle', .08); } beep(hi) { this.tone(hi ? 1040 : 520, hi ? 1040 : 520, hi ? .5 : .18, .2, 'square'); } win() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, f, .5, .16, 'triangle', i * .12)); } click() { this.tone(640, 760, .06, .07); }
   // korna: binekte iki sesli (büyük üçlü), çekicide üç borulu havalı
   horn(on) {
-    const c = this.c; if (!c) return; const t = c.currentTime; if (on && !this.h) {
+    if (this.mo?.korna(this, on)) return; const c = this.c; if (!c) return; const t = c.currentTime; if (on && !this.h) {
       const T = !!this.trk, g = c.createGain(), pk = c.createBiquadFilter(), p2 = c.createBiquadFilter(), lp = c.createBiquadFilter(), f = T ? [147, 185, 220] : [408, 510], o = []; pk.type = p2.type = 'peaking'; pk.frequency.value = T ? 620 : 2350; pk.Q.value = 1.1; pk.gain.value = T ? 7 : 10; p2.frequency.value = T ? 1500 : 3300; p2.Q.value = 1.6; p2.gain.value = T ? 6 : 5; lp.type = 'lowpass'; lp.Q.value = .5; lp.frequency.setValueAtTime(T ? 500 : 2500, t); lp.frequency.linearRampToValueAtTime(T ? 3000 : 5600, t + (T ? .13 : .03));
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(T ? .095 : .05, t + (T ? .07 : .014)); for (const q of f) for (const k of [1, 1.0035]) { const s = c.createOscillator(); s.type = 'sawtooth'; s.frequency.setValueAtTime(q * k * (T ? .9 : .985), t); s.frequency.linearRampToValueAtTime(q * k, t + (T ? .12 : .03)); s.connect(pk); s.start(t); o.push(s); }
       if (T) { const s = c.createBufferSource(), n = c.createGain(); s.buffer = this.nb; s.loop = true; n.gain.value = .22; s.connect(n); n.connect(p2); s.start(t); o.push(s); } pk.connect(p2); p2.connect(lp); lp.connect(g); g.connect(this.m); this.h = { o, g, T };

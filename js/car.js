@@ -12,9 +12,10 @@ import * as kale from './car-kale.js';
 import * as ran from './car-ran.js';
 import * as tir from './car-tir.js';
 import * as sup from './car-sup.js';
+import * as tof from './car-tof.js';
 import { sedan, van, hb, taksi } from './car-sivil.js';
 
-const DEF = { gt, sup, rally, suv, mus, yil, kale, ran, tir, sedan, van, hb, taksi };
+const DEF = { gt, sup, rally, suv, mus, yil, kale, ran, tir, tof, sedan, van, hb, taksi };
 /* top: siluet, belt: bel çizgisi, w: yarı genişlik (plan), bot: alt kenar, roof: tavan yarı genişliği, win: yan cam çokgeni, ws/rwz: ön/arka cam z aralığı */
 export const BODY = Object.fromEntries(Object.entries(DEF).map(([k, d]) => [k, Object.assign(d.spec, { id: k })]));
 
@@ -191,8 +192,8 @@ function finish(B, K, lod, body, A, F) {
 }
 
 // ---------- kir: x çamur, y toz, z alt kenar y, w bel y | uDrw: ön/arka teker z, yarıçap, yarı boy
-export const dirtU = (B, F) => ({ uDrt: { value: new THREE.Vector4(0, 0, F ? F.bot(0) : .35, F ? F.belt(0) : 2.1) }, uDrw: { value: new THREE.Vector4(B.zf, B.zr, B.r, B.L / 2) } });
-const KIR = `varying vec3 vO,vN;uniform vec4 uDrt,uDrw;uniform vec2 uAo;uniform sampler2D uNoise;uniform float uWet;float kN;
+export const dirtU = (B, F) => ({ uDrt: { value: new THREE.Vector4(0, 0, F ? F.bot(0) : .35, F ? F.belt(0) : 2.1) }, uDrw: { value: new THREE.Vector4(B.zf, B.zr, B.r, B.L / 2) }, uBy: { value: new THREE.Vector2(1.5, 0) }, uFlm: { value: new THREE.Vector3(1, 1, 0) }, uFc: { value: new THREE.Vector3(.075, .075, .075) } }); // uBy: pul, inci; uFlm: cam filmi geçirgenliği yan/arka, ön, ayna payı; uFc: film rengi (modifiye.js)
+const KIR = `varying vec3 vO,vN;uniform vec2 uBy;uniform vec4 uDrt,uDrw;uniform vec2 uAo;uniform sampler2D uNoise;uniform float uWet;float kN;
 vec2 kir(vec3 p,vec3 n){kN=.5;if(uDrt.x+uDrt.y<.004)return vec2(0.);vec2 q=vec2(p.z+p.x*.8,p.y*1.1+p.x*.37);vec3 a=texture2D(uNoise,q*.42).rgb,b=texture2D(uNoise,q*2.3+.37).rgb;kN=b.g;
 float h=(p.y-uDrt.z)/(uDrt.w-uDrt.z),f=p.z-uDrw.x+.52,r=p.z-uDrw.y+.5,w=exp(-f*f*7.)+exp(-r*r*6.)*1.1,bk=smoothstep(.7,1.,-p.z/uDrw.w),up=max(n.y,0.);
 float k=uDrt.x*(.62+.5*w+.4*bk)*1.2-max(h,0.)*(1.+.3*(1.-w))+(a.r-.5)*1.1+(b.g-.5)*.7-up*.5-.12;
@@ -206,7 +207,7 @@ export const dirtMat = (o, D, key) => std(o, sh => kirle(sh, D), 'kirli' + key);
 
 // --- malzemeler
 const headU = { value: 0 }, AOF = `#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=gAo;reflectedLight.indirectSpecular*=gAo;\n#ifdef USE_CLEARCOAT\nclearcoatSpecularIndirect*=gAo;\n#endif`;
-const FLK = `material.specularF90*=.35;material.clearcoatF90=.6;{float fk=texture2D(uNoise,vO.zy*11.+vO.xx*vec2(7.,5.)).a-.5;material.specularColor*=1.+fk*1.5;}`; // ince metalik pul
+const FLK = `material.specularF90*=.35;material.clearcoatF90=.6;{float fk=texture2D(uNoise,vO.zy*11.+vO.xx*vec2(7.,5.)).a-.5;material.specularColor*=1.+fk*uBy.x;if(uBy.y>0.){float pf=1.-saturate(dot(normal,normalize(vViewPosition))),pk=smoothstep(.05,.75,pf);vec3 pc=mix(vec3(1.,.93,.86),mix(vec3(.55,.8,1.25),vec3(1.05,.6,1.15),smoothstep(.45,.9,pf)),pk);float pl=dot(material.diffuseColor,vec3(.3,.6,.1));material.diffuseColor=mix(material.diffuseColor,material.diffuseColor*pc+pc*(.03+.16*pl)*pk,uBy.y);material.specularColor*=mix(vec3(1.),pc*1.5,uBy.y);}}`; // ince metalik pul
 export function carMaterials(M, inst) {
   const B = M.B, F = M.F, D = dirtU(B, F), f = v => Number(v).toFixed(4), lod = M.lod || inst; if (inst) D.uDrt.value.set(.07, .15, D.uDrt.value.z, D.uDrt.value.w);
   const lights = { uBrk: { value: 0 }, uRev: { value: 0 }, uHd: headU, uLed: { value: new THREE.Color(.9, .95, 1.1) }, uLt: { value: new THREE.Vector4() }, uFl: { value: 0 } }, PO = () => ({ color: 0xc01018, metalness: .32, roughness: .38, clearcoat: 1, clearcoatRoughness: .025 }), AO = 'float gAo=mix(.42,1.,smoothstep(uAo.x,uAo.y,vO.y))*mix(.5,1.,smoothstep(-.95,.05,vN.y));'; D.uAo = { value: new THREE.Vector2(D.uDrt.value.z - .02, D.uDrt.value.z + .34) }; // araca özgü sayılar uniform: bütün araçlar aynı gölgelendirici programını paylaşır, telefonda açılış kısalır
@@ -224,10 +225,10 @@ export function carMaterials(M, inst) {
   }
   if (M.glass) { // gerçek cam: yansıma tam, renk ve örtücülük atlastan
     glass = std({ map: M.atlas.map, roughness: .02, metalness: 0, transparent: true, depthWrite: false, premultipliedAlpha: true }, sh => {
-      sh.uniforms.tMask = { value: M.atlas.mask }; kirle(sh, D); rep(sh, 'fragmentShader', '#include <common>', '#include <common>\nuniform sampler2D tMask;'); rep(sh, 'fragmentShader', '#include <map_fragment>', 'vec4 mk=texture2D(tMask,vMapUv);if(mk.b<.5)discard;diffuseColor.rgb=texture2D(map,vMapUv).rgb;');
+      sh.uniforms.tMask = { value: M.atlas.mask }; kirle(sh, D); rep(sh, 'fragmentShader', '#include <common>', '#include <common>\nuniform sampler2D tMask;uniform vec3 uFlm,uFc;'); rep(sh, 'fragmentShader', '#include <map_fragment>', 'vec4 mk=texture2D(tMask,vMapUv);if(mk.b<.5)discard;diffuseColor.rgb=texture2D(map,vMapUv).rgb;float fT=1.,fM=0.;if(uFlm.x+uFlm.y<1.99&&diffuseColor.r<=diffuseColor.b&&diffuseColor.b<.02){vec3 fN=normalize(vN);fT=fN.z>.12&&abs(fN.x)<.7?uFlm.y:uFlm.x;fM=smoothstep(0.,.5,1.-fT)*uFlm.z;diffuseColor.rgb=mix(diffuseColor.rgb,uFc*.018,1.-fT);}');
       const ws = B.ws, wy = F && ws ? F.top(ws[1]) : 0; rep(sh, 'fragmentShader', 'vec2 kk=kir(vO,normalize(vN));', `vec2 kk=kir(vO,normalize(vN));${ws && F ? '{float q=min(distance(vO,vec3(.36,uWs.xy)),distance(vO,vec3(-.2,uWs.xy)));if(vO.z>uWs.z&&vN.y>.3)kk*=mix(.08,1.,smoothstep(.52,.56,q));}' : ''}`); if (ws && F) { sh.uniforms.uWs = { value: new THREE.Vector3(wy, ws[1], ws[0] - .1) }; rep(sh, 'fragmentShader', '#include <common>', '#include <common>\nuniform vec3 uWs;'); }
-      rep(sh, 'fragmentShader', '#include <roughnessmap_fragment>', 'float roughnessFactor=mk.g;'); rep(sh, 'fragmentShader', '#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor=mix(vec3(.075),vec3(.03),kA);');
-      rep(sh, 'fragmentShader', '#include <opaque_fragment>', 'float cA=mix(1.-mk.r,1.,min(1.,kk.x*1.1+kk.y*.8));gl_FragColor=vec4(totalDiffuse*cA+min(totalSpecular,vec3(1.8)),min(1.,cA+max(totalSpecular.r,totalSpecular.b)*.35));'); rep(sh, 'fragmentShader', '#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb=applyFog(gl_FragColor.rgb/max(gl_FragColor.a,.05))*gl_FragColor.a;\n#endif'); rep(sh, 'fragmentShader', '#include <premultiplied_alpha_fragment>', '');
+      rep(sh, 'fragmentShader', '#include <roughnessmap_fragment>', 'float roughnessFactor=mk.g;'); rep(sh, 'fragmentShader', '#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor=mix(mix(vec3(.075),uFc,fM),vec3(.03),kA);');
+      rep(sh, 'fragmentShader', '#include <opaque_fragment>', 'float cA=mix(1.-mk.r*fT,1.,min(1.,kk.x*1.1+kk.y*.8));if(fT<1.){vec3 fR=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);float fh=.03+.16*texture2D(uNoise,vec2(atan(fR.x,fR.z)*.35,.31)).r;totalSpecular*=mix(1.,mix(.3,1.,smoothstep(fh-.03,fh+.09,fR.y)),1.-fT);}gl_FragColor=vec4(totalDiffuse*cA+min(totalSpecular,vec3(1.8)),min(1.,cA+max(totalSpecular.r,totalSpecular.b)*.35));'); rep(sh, 'fragmentShader', '#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb=applyFog(gl_FragColor.rgb/max(gl_FragColor.a,.05))*gl_FragColor.a;\n#endif'); rep(sh, 'fragmentShader', '#include <premultiplied_alpha_fragment>', '');
     }, 'cam' + (B.ws && F ? 1 : 0));
   }
   const PM = 'centroid varying vec2 vPm;', trim = std({ vertexColors: true, roughness: .5, metalness: .35 }, sh => { kirle(sh, D, '(vPm.y>1.5?vec2(0.):kir(vO,normalize(vN)))'); rep(sh, 'vertexShader', '#include <common>', '#include <common>\n' + PM); rep(sh, 'vertexShader', '#include <begin_vertex>', '#include <begin_vertex>\nvPm=uv;'); rep(sh, 'fragmentShader', '#include <color_fragment>', 'diffuseColor.rgb*=clamp(vColor.rgb,0.,1.);'); rep(sh, 'fragmentShader', '#include <common>', '#include <common>\n' + PM); rep(sh, 'fragmentShader', '#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vPm.y>1.5?vPm.y-2.:vPm.y,.04,1.);'); rep(sh, 'fragmentShader', '#include <metalnessmap_fragment>', `float metalnessFactor=vPm.y>1.5?0.:vPm.x;${AO}if(vPm.y>1.5)gAo=.5;`); rep(sh, 'fragmentShader', '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(vPm.y>1.5)totalEmissiveRadiance+=clamp(vColor.rgb,0.,1.)*vPm.x;'); rep(sh, 'fragmentShader', '#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nif(vPm.y>.93&&vPm.y<1.5)material.specularColor*=.12;'); rep(sh, 'fragmentShader', '#include <aomap_fragment>', AOF); }, 'trim');
@@ -254,7 +255,7 @@ export class CarView {
   setLed(c) { this.m.lights.uLed.value.set(c).multiplyScalar(1.15); }
   update(v, a, W) { // fizik aracını çiz (a: ara değer)
     const p = this.g.position, s = v.s; p.set(lerp(v.pp.x, v.pos.x, a), lerp(v.pp.y, v.pos.y, a), lerp(v.pp.z, v.pos.z, a)); const q = this.g.quaternion, Q = this._q || (this._q = new THREE.Quaternion()); q.set(v.pq.x, v.pq.y, v.pq.z, v.pq.w); Q.set(v.q.x, v.q.y, v.q.z, v.q.w); q.slerp(Q, a); this.b.position.y = -s.comY;
-    for (let i = 0; i < 4; i++) { const w = v.wh[i], o = this.wh[i]; o.position.set(w.x, v.hy - w.len, w.z); o.rotation.y = w.sd || 0; o.q.rotation.x = 0; const f = i % 2 ? -1 : 1; o.q.rotation.set(0, i % 2 ? Math.PI : 0, 0); o.q.rotateX(w.ang * f); }
+    for (let i = 0; i < 4; i++) { const w = v.wh[i], o = this.wh[i]; o.position.set(w.x, w.hy - w.len, w.z); o.rotation.y = w.sd || 0; if (this.mod) this.mod.tek(o, w, i, s); o.q.rotation.x = 0; const f = i % 2 ? -1 : 1; o.q.rotation.set(0, i % 2 ? Math.PI : 0, 0); o.q.rotateX(w.ang * f); }
     const sg = v.lt & 12, now = performance.now(); if (sg !== this._sg) { this._sg = sg; this._t0 = now; } v.blink = (now - this._t0) / 360 & 1 ? 0 : sg; setLt(this.m.lights, v); setDirt(this.m.dirt, v); const sh = this.sh; if (sh.parent && W) { const g = W.ground(p.x, p.z, p.y + 1); sh.position.set(p.x, g.y + .045, p.z); const n = this._n || (this._n = new THREE.Vector3()), up = this._u || (this._u = new THREE.Vector3(0, 1, 0)), yq = this._y || (this._y = new THREE.Quaternion()); n.set(g.nx, g.ny, g.nz); sh.quaternion.setFromUnitVectors(up, n).multiply(yq.setFromAxisAngle(up, v.yaw)); sh.material.opacity = .72 * clamp(1 - (p.y - s.comY - g.y) / 2.2, 0, 1); }
   }
   dispose() { this.g.removeFromParent(); this.sh.removeFromParent(); this.sh.geometry.dispose(); this.sh.material.dispose(); this.pm.map?.dispose(); for (const k of MK) this.m[k]?.dispose(); this.pm.dispose(); }

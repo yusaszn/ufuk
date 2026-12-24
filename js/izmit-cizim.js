@@ -1,7 +1,7 @@
 // İzmit dünyasının çizimi: arazi karoları, yollar, köprüler, raylar, su ve ufka kadar uzak arazi
 import { THREE, U, SKY, std, rep, canvas, tex, heightToNormal, fillNoise, wrapAt, groundTextures } from './gfx.js';
 import { clamp, rng, smooth, Noise } from './util.js';
-import { refujCiz, kamaCiz, yonLevha } from './izmit-yol.js';
+import { refujCiz, kamaCiz, yonLevha, darAra } from './izmit-yol.js';
 const { kurBina } = await import('./izmit-bina.js').catch(e => (console.warn('izmit-bina.js yok: ' + e.message), {}));
 
 const KARO = 256, NTX = 56, NTZ = 70, SEG = 64, V = SEG + 1, nz = new Noise(8), kar = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 13; return (Math.imul(h, 0x5bd1e995) >>> 0) / 4294967296; };
@@ -335,15 +335,15 @@ export class IzmitView {
   kopru(E, w, q, A, B, L, P, orta, hw) {
     const W = this.W, T = w.c <= 1 ? 1.25 : w.c >= 9 && w.c !== 10 && w.c !== 11 ? .5 : 1.05, k = .32, h = w.c === 9 ? 1.05 : .88, mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, my = (A.y + B.y) / 2;
     if (orta) { P(0, 1, -hw, -T, 0, -hw, .9, 2, 15); P(0, 1, hw, .9, 2, hw, -T, 0, 15); return; }
-    const nx = -(B.z - A.z) / L, nzz = (B.x - A.x) / L, id = w.s0 + q - w.a, ac = (x, z) => W.openSide ? W.openSide(x, z, my, id) : this.ustunde(x, z, my, w, 0), S8 = W.S;
+    const nx = -(B.z - A.z) / L, nzz = (B.x - A.x) / L, id = w.s0 + q - w.a, ac = (x, z) => W.openSide ? W.openSide(x, z, my, id) || darAra(W, x, z, my, id) : this.ustunde(x, z, my, w, 0), S8 = W.S;
     // parapet: yan yolun girdiği yerde açılır (çarpışmayla aynı 3 m'lik parçalar), boştaki ucu yere doğru alçalır
     if (!W.kuc) { const u = W.kuc = new Uint8Array(W.d.X.length); for (let i = 0; i < W.ns; i++) if (W.K[i] === 1 && W.C[i] < 12) { u[W.sa[i]]++; u[W.sb[i]]++; } }
-    const n = Math.max(1, Math.round(L / 3)), al = .2, komsu = (j, y, e) => { if (j < w.s0 || j > w.s0 + w.n - 2 || W.K[j] !== 1) return 0; const o = j * 8, f = Math.sqrt(S8[o + 4]) * y * (hw + .15), t = Math.min(.5, 1.5 * Math.sqrt(S8[o + 4])), u = e ? t : 1 - t; return W.openSide(S8[o] + S8[o + 2] * u - S8[o + 3] * f, S8[o + 1] + S8[o + 3] * u + S8[o + 2] * f, S8[o + 5] + S8[o + 6] * u, j) ? 1 : 0; };
+    const n = Math.max(1, Math.round(L / 3)), al = .2, komsu = (j, y, e) => { if (j < w.s0 || j > w.s0 + w.n - 2 || W.K[j] !== 1) return 0; const o = j * 8, f = Math.sqrt(S8[o + 4]) * y * (hw + .15), t = Math.min(.5, 1.5 * Math.sqrt(S8[o + 4])), u = e ? t : 1 - t, x = S8[o] + S8[o + 2] * u - S8[o + 3] * f, z = S8[o + 1] + S8[o + 3] * u + S8[o + 2] * f, yy = S8[o + 5] + S8[o + 6] * u; return W.openSide(x, z, yy, j) || darAra(W, x, z, yy, j) ? 1 : 0; };
     for (const y of [-1, 1]) { const G = (a, b, o1, h1, u1, o2, h2, u2, d1, d2) => y < 0 ? P(a, b, -o1, h1, u1, -o2, h2, u2, 15, d1, d2) : P(a, b, o2, h2, u2, o1, h1, u1, 15, d2, d1), acik = t => ac(A.x + (B.x - A.x) * t + nx * y * (hw + .15), A.z + (B.z - A.z) * t + nzz * y * (hw + .15)); let st = -1, son = 0; // G: dıştan içe
       const kapa = (a, b) => { const t0 = a / n, t1 = b / n, ua = a > 0 || w.c < 9 && (W.kuc[W.sa[id]] < 2 || komsu(id - 1, y, 0)), ub = b < n || w.c < 9 && (W.kuc[W.sb[id]] < 2 || komsu(id + 1, y, 1)), m = Math.min(3.2 / L, (t1 - t0) * (ua && ub ? .45 : .85)); if (t0 > son + 1e-6) G(son, t0, hw, -T, 0, hw, 0, T, 0, 0); son = t1;
         for (const [p, q, s, e] of [ua ? [t0, t0 + m, al, h] : 0, [ua ? t0 + m : t0, ub ? t1 - m : t1, h, h], ub ? [t1 - m, t1, h, al] : 0].filter(Boolean)) { const d = e - s; G(p, q, hw + k, -T, 0, hw + k, s, T + s, 0, d); G(p, q, hw + k, s, 0, hw, s, k, d, d); G(p, q, hw, s, s, hw, 0, 0, d, 0); }
         for (const [on, t, s] of [[ua, t0, -1], [ub, t1, 1]]) if (on) { if (E.v + 40 > E.n) E.buyut(); const F = this.cerceve(A, B, L, t, this._F || (this._F = {})), v = E.v; for (const [o, yy] of [[hw, -.5], [hw + k, -.5], [hw, al], [hw + k, al]]) E.nok(F.x + F.mx * o * y - this.ox, F.y + yy, F.z + F.mz * o * y - this.oz, (B.x - A.x) / L * s, 0, (B.z - A.z) / L * s, o - hw, yy, 15, 0, 128, 255); E.uc(v, v + 1, v + 3); E.uc(v, v + 3, v + 2); E.uc(v, v + 3, v + 1); E.uc(v, v + 2, v + 3); } };
-      for (let i = 0; i <= n; i++) { const ok = i < n && !acik((i + .5) / n) && !acik((i + .15) / n) && !acik((i + .85) / n); if (ok && st < 0) st = i; else if (!ok && st >= 0) { kapa(st, i); st = -1; } } if (son < 1 - 1e-6) G(son, 1, hw, -T, 0, hw, 0, T, 0, 0); }
+      for (let i = 0; i <= n; i++) { const ok = i < n && !acik((i + .5) / n) && !acik((i + .15) / n) && !acik((i + .85) / n); if (ok && st < 0) st = i; else if (!ok && st >= 0) { kapa(st, i); st = -1; } if (!ok && i < n) { const t = (i + .5) / n, x = A.x + (B.x - A.x) * t + nx * y * (hw + .15), z = A.z + (B.z - A.z) * t + nzz * y * (hw + .15); if (darAra(W, x, z, my, id) && !W.openSide(x, z, my, id)) G(i / n, (i + 1) / n, hw + .38, -.02, 0, hw, -.02, .38, 0, 0); } } if (son < 1 - 1e-6) G(son, 1, hw, -T, 0, hw, 0, T, 0, 0); }
     P(0, 1, hw + k, -T, hw, -hw - k, -T, -hw, 15); // alt yüz
     const s = this.Z.S[q]; if (Math.floor(s / 27) !== Math.floor((s + L) / 27) && w.c !== 9) { const x = mx, z = mz, yb = this.W.h(x, z), ya = my - T; if (ya - yb > 2.2 && !this.ustunde2(x, z, yb, w, Math.max(1.2, hw * .55))) this.ayak(E, x, yb - .6, z, ya, (B.x - A.x) / L, (B.z - A.z) / L, w.c <= 1 ? 1 : .7, Math.max(.8, hw * .55)); }
   }
@@ -389,7 +389,7 @@ export class IzmitView {
   }
   // zemindeki yönlendirme bariyerleri (W.rails, tür 0): çelik otokorkuluk
   bariyer(E, tx, tz) {
-    const W = this.W; W.carp?.(tx, tz); const M = this._ry || (this._ry = new Map()); for (this._rn ||= 0; this._rn < W.rails.length; this._rn++) { const r = W.rails[this._rn]; if (r.kind) continue; const k = Math.floor((r.z - W.z0) / KARO) * NTX + Math.floor((r.x - W.x0) / KARO), L = M.get(k); if (L) L.push(r); else M.set(k, [r]); }
+    const W = this.W; W.carp?.(tx, tz); const M = this._ry || (this._ry = new Map()); for (this._rn ||= 0; this._rn < W.rails.length; this._rn++) { const r = W.rails[this._rn]; if (r.kind) continue; const k = r.k ?? Math.floor((r.z - W.z0) / KARO) * NTX + Math.floor((r.x - W.x0) / KARO), L = M.get(k); if (L) L.push(r); else M.set(k, [r]); }
     for (const r of M.get(tz * NTX + tx) || []) {
       if (E.v + 90 > E.n) E.buyut(); const ux = Math.sin(r.yaw), uz = Math.cos(r.yaw), h = r.len / 2, yy = s => r.y + r.dy * s / r.len, nk = (s, o, y, nx, ny, nz2, u) => E.nok(r.x + ux * s + uz * o - this.ox, y, r.z + uz * s - ux * o - this.oz, nx, ny, nz2, u, s, 14, 0, 150, 255), dq = v => { E.uc(v, v + 1, v + 3); E.uc(v, v + 3, v + 2); E.uc(v, v + 3, v + 1); E.uc(v, v + 2, v + 3); };
       for (const [o1, y1, o2, y2, ny] of [[.05, .44, .1, .52, -.4], [.1, .52, .04, .6, .5], [.04, .6, .1, .68, -.4], [.1, .68, .05, .77, .5]]) for (const y of [1, -1]) { const v = E.v; for (const s of [-h, h]) { const uc = (s < 0 ? r.u0 : r.u1) ? .62 : 0; nk(s, o1 * y, yy(s) + y1 - uc, uz * y, ny, -ux * y, 0); nk(s, o2 * y, yy(s) + y2 - uc, uz * y, ny, -ux * y, .1); } dq(v); }
