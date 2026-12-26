@@ -12,9 +12,17 @@ Oyunu açan herkes kendiliğinden aynı ortak sunucuya girer; arkadaşına linki
 
 Arada oyun sunucusu yoktur: oyuncular birbirine doğrudan bağlanır, odanın sahibi olmaz, içeridekiler onu ayakta tutar. Bu yüzden aynı yerdeki kişiler ve oyuncuları buluşturan herkese açık servisler (HiveMQ, EMQX, Mosquitto, Google ve Cloudflare STUN) teknik olarak internet adresini görebilir. Mikrofonu açarsan yalnız yakınındakiler duyar; ses uzaklaştıkça kısılır, 60 metrede biter.
 
-## Görevler
+## Kariyer
 
-Menüde ya da haritada "Görevler": taksi, polis, ambulans, itfaiye, kurye ve tırla yük taşıma.
+Karakterini oluşturursun, ilk araban düz bir Tofaş olur. Çalışıp yarıştıkça para kazanırsın; parayla galeriden ya da telefondan araba alır, modifiyecide arabanı, berberde ve giyim mağazasında kendini değiştirirsin. Garajındaki arabayı telefondan yanına çağırabilirsin.
+
+- **Görevler:** taksi, polis, ambulans, itfaiye, kurye ve tırla yük taşıma
+- **Yarışlar:** sprint, tur, zamana karşı, drift, drag ve eleme; kolay, orta, zor
+- **Dükkânlar:** galeri, modifiyeci, oto yıkama, berber, giyim, market, silahçı ve poligon
+
+## Arabada ve sahilde
+
+Arkadaşların arabanın öbür koltuklarına binebilir. Bagaj açılır; içine katlanır sandalye koyup sahilde kurabilir, birlikte oturabilirsiniz.
 
 ## Bilgisayarında çalıştırma
 

@@ -12,6 +12,7 @@ import { clamp, lerp, smooth, rng, Noise } from './util.js';
 import { yukle } from './kocaeli-veri.js';
 import { EK } from './izmit-ek.js';
 import { uydu } from './izmit-uydu.js';
+import { sahanlik, kurp, uzanti, rutbe } from './izmit-kot.js';
 import { genislik, suDuzelt, suKopru, kopruBasi, kopruKot, ustKopru, donati, karoCarp, karoZemin, seritte, disari, burun, ardisik, kolu, darAra, bagla } from './izmit-yol.js';
 
 const TS = 256, L4 = 4, N1 = 65, NT = N1 * N1, CG = 16, HG = 32, ST = 8, EDGE = 2, COVER = 7.5;
@@ -31,10 +32,10 @@ export class Izmit {
   }
   async build(prog = async () => { }) {
     await prog(.05, 'İzmit haritası açılıyor'); const d = this.d = await yukle(), M = d.META; this.x0 = M.x0; this.z0 = M.z0; this.x1 = M.x0 + (M.nx - 1) * M.cell; this.z1 = M.z0 + (M.nz - 1) * M.cell; this.signals = M.signals; this.places = M.places;
-    for (const w of d.ways) if (w.name) w.name = ad(w.name); this.yolIst = genislik(d); suDuzelt(d);
+    for (const w of d.ways) if (w.name) w.name = ad(w.name); this.nSahan = sahanlik(d); this.yolIst = genislik(d); suDuzelt(d);
     this.TX = Math.ceil((this.x1 - this.x0) / TS); this.TZ = Math.ceil((this.z1 - this.z0) / TS); this.HX = Math.ceil((this.x1 - this.x0) / HG) + 1; this.HZ = Math.ceil((this.z1 - this.z0) / HG) + 1;
     this.cells = new Array(this.HX * this.HZ); const nt = this.TX * this.TZ; this.T = new Array(nt).fill(null); this.Tn = []; this.tu = 0; this.carpT = new Uint8Array(nt); this.decoT = new Array(nt); this.segT = new Array(nt); this.lastT = null; this.lastI = -1;
-    await prog(.3, 'Yollar bağlanıyor'); this.nSu = suKopru(this); this.kBas = kopruBasi(this); await prog(.33); this.relax(); this.mkSegs(); await prog(.38); this.itele(); this.mkSegs(); await prog(.42); this.tramvay(); this.catal(); this.mkSegs(); await prog(.5, 'Köprüler ve tüneller'); this.mkGrid(); this.mkOver(); await prog(.56); this.nKot = kopruKot(this); this.dik(); await prog(.6); this.don = donati(this); await prog(.66); for (const w of M.water) { const p = w.p.flat(); let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); b = Math.max(b, p[i]); c = Math.min(c, p[i + 1]); d = Math.max(d, p[i + 1]); } for (const q of this.kutu(a, c, b, d)) if (this.C[q] < 9 && this.K[q] !== 2) for (const t of [0, .5, 1]) { const o = q * ST, S = this.S, y = S[o + 5] + t * S[o + 6] - .9; if (y < w.y && y > w.y - 3 && inPoly(p, S[o] + t * S[o + 2], S[o + 1] + t * S[o + 3])) w.y = y; } } this.mkGraph();
+    await prog(.3, 'Yollar bağlanıyor'); this.nSu = suKopru(this); this.kBas = kopruBasi(this); await prog(.33); this.relax(); this.mkSegs(); await prog(.38); this.itele(); this.mkSegs(); await prog(.42); this.tramvay(); this.catal(); this.mkSegs(); await prog(.5, 'Köprüler ve tüneller'); this.mkGrid(); this.mkOver(); await prog(.56); this.nKot = kopruKot(this); this.dik(); this.nKurp = kurp(this); uzanti(this); rutbe(this); await prog(.6); this.don = donati(this); await prog(.66); for (const w of M.water) { const p = w.p.flat(); let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); b = Math.max(b, p[i]); c = Math.min(c, p[i + 1]); d = Math.max(d, p[i + 1]); } for (const q of this.kutu(a, c, b, d)) if (this.C[q] < 9 && this.K[q] !== 2) for (const t of [0, .2, .4, .6, .8, 1]) for (const v of [-.9, 0, .9]) { const o = q * ST, S = this.S, y = S[o + 5] + t * S[o + 6] - .9, e = v * S[o + 7] * Math.sqrt(S[o + 4]); if (y < w.y && y > w.y - 4.6 && inPoly(p, S[o] + t * S[o + 2] - S[o + 3] * e, S[o + 1] + t * S[o + 3] + S[o + 2] * e)) w.y = y; } } this.mkGraph();
     await prog(.7, 'Binalar yerleşiyor'); await this.mkBld(f => prog(.7 + f * .2)); await prog(.9, 'Semtler işaretleniyor'); this.mkSpots(); this.mkRadar(); await prog(1, 'Hazır');
   }
   // Düşey kurp: hızlı yollarda düğümlerdeki eğim kırıklarını yumuşat (düğüm başına en çok ±0.6 m; köprü altı açıklığı korunur)
@@ -44,7 +45,7 @@ export class Izmit {
     for (const w of ways) { if (w.c > 6) continue; for (let k = 1; k < w.n - 1; k++) tri(ref[w.a + k - 1], ref[w.a + k], ref[w.a + k + 1], w.c); for (const [e, m] of [[ref[w.a], ref[w.a + 1]], [ref[w.a + w.n - 1], ref[w.a + w.n - 2]]]) { let l = ends.get(e); if (!l) ends.set(e, l = []); l.push([m, w.c]); } }
     for (const [e, l] of ends) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const a = l[i][0], b = l[j][0], la = len(a, e), lb = len(b, e); if (((X[a] - X[e]) * (X[b] - X[e]) + (Z[a] - Z[e]) * (Z[b] - Z[e])) / (la * lb) < -.9) tri(a, e, b, Math.max(l[i][1], l[j][1])); }
     // alt/üst geçit açıklığı: tabliye en çok 15 cm iner, altındaki yol en çok 15 cm çıkar
-    const lo = new Float32Array(n), hi = new Float32Array(n), cx = this.TX * 16 + 1, br = new Map(), ck = (x, z) => ((z - this.z0) / 16 | 0) * cx + ((x - this.x0) / 16 | 0); for (let i = 0; i < n; i++) { const g = this.kBas && this.kBas[i] ? 1.4 : .6; lo[i] = Y0[i] - g; hi[i] = Y0[i] + g; }
+    const lo = new Float32Array(n), hi = new Float32Array(n), cx = this.TX * 16 + 1, br = new Map(), ck = (x, z) => ((z - this.z0) / 16 | 0) * cx + ((x - this.x0) / 16 | 0); for (let i = 0; i < n; i++) { const g = this.d.sh && this.d.sh[i] ? .06 : this.kBas && this.kBas[i] ? 1.4 : .6; lo[i] = Y0[i] - g; hi[i] = Y0[i] + g; }
     for (const w of ways) if (w.br && w.c < 12) for (let k = 0; k < w.n; k++) { const a = ref[w.a + k], b = ref[w.a + Math.min(k + 1, w.n - 1)]; lo[a] = Y0[a] - .15; for (let e = 0; e < 3; e++) { const x = lerp(X[a], X[b], e / 3), z = lerp(Z[a], Z[b], e / 3), y = lerp(Y0[a], Y0[b], e / 3); for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) { const c = ck(x + u * 16, z + v * 16), o = br.get(c); if (o === undefined || o > y) br.set(c, y); } } }
     for (let i = 0; i < n; i++) { const y = br.get(ck(X[i], Z[i])); if (y !== undefined && y > Y0[i] + 3) hi[i] = Y0[i] + .15; }
     const m = T.length, I = new Uint32Array(m * 3), P = new Float32Array(m * 4), D = new Float32Array(n), Wt = new Float32Array(n), L = []; T.forEach((t, i) => { I[i * 3] = t[0]; I[i * 3 + 1] = t[1]; I[i * 3 + 2] = t[2]; P[i * 4] = t[3]; P[i * 4 + 1] = t[4]; P[i * 4 + 2] = t[5]; P[i * 4 + 3] = t[6]; Wt[t[0]] += t[6] * .3; Wt[t[1]] += t[6]; Wt[t[2]] += t[6] * .3; }); for (let i = 0; i < n; i++) if (Wt[i]) L.push(i); const N = Uint32Array.from(L);
@@ -81,7 +82,7 @@ export class Izmit {
   dik() {
     const { X, Z, Y, ways } = this.d, { S, K, C, G, sa, sb, sw, cs, ce, ns } = this, n = X.length, sb0 = new Uint8Array(n), A = [], Y0 = Y.slice(); this.nDik = 0;
     for (let q = 0; q < ns; q++) if (C[q] < 12 && (C[q] < 5 || C[q] > 9 || K[q] || ways[sw[q]].br || ways[sw[q]].tn || ways[sw[q]].link)) sb0[sa[q]] = sb0[sb[q]] = 1;
-    const dizi = (m, a, b) => { const s = new Uint32Array(n + 1); for (let i = 0; i < m; i++) { s[a[i]]++; s[b[i]]++; } let t = 0; for (let i = 0; i <= n; i++) { t += s[i]; s[i] = t; } return s; }, km = [], kn = []; for (let q = 0; q < ns; q++) if (C[q] < 10) { km.push(sa[q]); kn.push(sb[q]); } const ks = dizi(km.length, km, kn), kl = new Uint32Array(km.length * 2); for (let i = 0; i < km.length; i++) { kl[--ks[km[i]]] = kn[i]; kl[--ks[kn[i]]] = km[i]; }
+    const dizi = (m, a, b) => { const s = new Uint32Array(n + 1); for (let i = 0; i < m; i++) { s[a[i]]++; s[b[i]]++; } let t = 0; for (let i = 0; i <= n; i++) { t += s[i]; s[i] = t; } return s; }, km = [], kn = []; this.sbt = sb0; for (let q = 0; q < ns; q++) if (C[q] < 10) { km.push(sa[q]); kn.push(sb[q]); } const ks = dizi(km.length, km, kn), kl = new Uint32Array(km.length * 2); for (let i = 0; i < km.length; i++) { kl[--ks[km[i]]] = kn[i]; kl[--ks[kn[i]]] = km[i]; }
     const kom = (i, j) => { const a = sa[j], b = sb[j]; for (let e = ks[i]; e < ks[i + 1]; e++) if (kl[e] === a || kl[e] === b) return true; return false; }; // komşu düğümle bağlı mı
     const yakin = (i, hw) => { const c = clamp((Z[i] - this.z0) / CG | 0, 0, this.gz - 1) * this.gx + clamp((X[i] - this.x0) / CG | 0, 0, this.gx - 1); for (let p = cs[c]; p < cs[c + 1]; p++) { const j = ce[p], o = j * ST; if ((C[j] < 5 || K[j] || C[j] > 9) && segD(X[i], Z[i], S[o], S[o + 1], S[o] + S[o + 2], S[o + 1] + S[o + 3]) < S[o + 7] + hw + 1.5) return 1; if (C[j] < 8 && sa[j] !== i && sb[j] !== i && Math.abs(S[o + 5] + S[o + 6] / 2 - Y[i]) < 6 && !kom(i, j) && segD(X[i], Z[i], S[o], S[o + 1], S[o] + S[o + 2], S[o + 1] + S[o + 3]) < S[o + 7] + hw + 2) return 1; } return 0; };
     for (let q = 0; q < ns; q++) { if (C[q] < 5 || C[q] > 9) continue; const a = sa[q], b = sb[q], hw = S[q * ST + 7]; if (!sb0[a] && yakin(a, hw)) sb0[a] = 1; if (!sb0[b] && yakin(b, hw)) sb0[b] = 1; const l = Math.sqrt(1 / S[q * ST + 4]), e = Math.abs(S[q * ST + 6]) / l; A.push([a, b, (C[q] < 8 ? .19 : Math.max(e, .24)) * l, Math.max(e, .2) * l]); }
@@ -163,7 +164,7 @@ export class Izmit {
     T.id = id; T.tx = tx; T.tz = tz; T.ho = null; T.u = ++this.tu; this.fill(T); this.T[id] = T; return T;
   }
   fill(T) {
-    const { H, LC, META: { nx, nz } } = this.d, { S, K, C, G, pf } = this, X0 = this.x0 + T.tx * TS, Z0 = this.z0 + T.tz * TS, h = T.h, i0 = T.tx * 16, j0 = T.tz * 16;
+    const { H, LC, META: { nx, nz } } = this.d, { S, K, C, G, pf, GU } = this, X0 = this.x0 + T.tx * TS, Z0 = this.z0 + T.tz * TS, h = T.h, i0 = T.tx * 16, j0 = T.tz * 16;
     const W = this._w ||= { mw: new Float32Array(NT), my: new Float32Array(NT), mt: new Float32Array(NT), nw: new Float32Array(NT), ny: new Float32Array(NT), nt: new Float32Array(NT), r: new Float32Array(20 * N1), wt: [0, .25, .5, .75].map(t => [(-t + 2 * t * t - t * t * t) / 2, (2 - 5 * t * t + 3 * t * t * t) / 2, (t + 4 * t * t - 3 * t * t * t) / 2, (t * t * t - t * t) / 2]) };
     // Catmull-Rom ile 16 m → 4 m
     for (let j = 0; j < 20; j++) { const r = clamp(j0 + j - 1, 0, nz - 1) * nx; for (let i = 0; i < N1; i++) { const a = i >> 2, w = W.wt[i & 3], c = i0 + a; W.r[j * N1 + i] = H[r + clamp(c - 1, 0, nx - 1)] * w[0] + H[r + Math.min(c, nx - 1)] * w[1] + H[r + Math.min(c + 1, nx - 1)] * w[2] + H[r + Math.min(c + 2, nx - 1)] * w[3]; } }
@@ -179,7 +180,7 @@ export class Izmit {
         if (c === 12) { if (sd < 3 && nt[k] > .5) { const cv = 1.3 * (1 - smooth(-1, 3, sd)); if (h[k] > .4) h[k] -= Math.min(cv, h[k] - .3) * .34; } continue; }
         if (sd < ra[k]) ra[k] = sd;
         if (kd) { if (c < 10 && tu > 0 && tu < 1 && sd < 5.66) { const r = 4 * Math.max(Math.abs(ex), Math.abs(ez), Math.abs(ex - ez)) / (D || 1), sp = sd > 0 ? sd : 0; if (sp < r - .05) { const v = ya + t * dy + .25 + .25 * sp / (r - sp); if (v < mk[k]) mk[k] = v; } } continue; } // üst yolun şevi tabliye korkuluğunu gömmesin
-        if (c < 10 && sd < rd[k]) rd[k] = sd; const y = ya + t * dy + clamp(tu - t, -eg, eg) * gl;
+        if (c < 10 && sd < rd[k]) rd[k] = sd; const y = ya + t * dy + clamp(tu - t, -eg, eg) * (GU ? GU[tu < 0 ? q * 2 : q * 2 + 1] : gl);
         if (f) { if ((f & 1) && tu < 0) sd += -tu * L * 4; if ((f & 2) && tu > 1) sd += (tu - 1) * L * 4; }
         const df = Math.abs(h[k] - y), F = 9 + Math.min(14, df * .8); if (sd > 3 + F) continue; const T1 = sd <= 3 ? 0 : (sd - 3) / F, sT = T1 * T1 * (3 - 2 * T1), sp = sd > 0 ? sd : 0; let w = 1e-3 / ((1 + sp * sp) * (1 + sp * sp)); if (d2 < RR) { const u = 1 - d2 / RR; w += u * u; } w *= IMP[c];
         if (maj && sd < 4) { const v = y + .1 + sp * .4; if (v < ml[k]) ml[k] = v; }
@@ -207,14 +208,15 @@ export class Izmit {
   h(x, z) { const T = this.at(x, z), H = T.h, u = clamp((x - this.x0 - T.tx * TS) * .25, 0, 63.999), v = clamp((z - this.z0 - T.tz * TS) * .25, 0, 63.999), i = u | 0, j = v | 0, f = u - i, q = v - j, k = j * N1 + i; return f + q < 1 ? H[k] + (H[k + 1] - H[k]) * f + (H[k + N1] - H[k]) * q : H[k + N1 + 1] - (H[k + N1 + 1] - H[k + N1]) * (1 - f) - (H[k + N1 + 1] - H[k + 1]) * (1 - q); }
   // Fizik zemin sorgusu → this.g (yol: düğüm yüksekliklerinden çözümlemeli; köprüde yRef altındaki en üst tabliye; derin tünelde tüpün tabanı)
   ground(x, z, yRef = 1e9) {
-    const g = this.g, S = this.S, K = this.K, C = this.C, G = this.G, cd = this.cd; let i = (x - this.x0) / CG | 0, j = (z - this.z0) / CG | 0; i = i < 0 ? 0 : i >= this.gx ? this.gx - 1 : i; j = j < 0 ? 0 : j >= this.gz ? this.gz - 1 : j;
-    let mw = 0, my = 0, mx = 0, mz = 0, ms = 99, mc = 0, mq = 0, mt = 0, nw = 0, ny = 0, nx = 0, nz = 0, ns = 99, nc = 0, n = 0, top = -1e9, bore = 0, full = 0;
+    const g = this.g, S = this.S, K = this.K, C = this.C, G = this.G, GU = this.GU, cd = this.cd; let i = (x - this.x0) / CG | 0, j = (z - this.z0) / CG | 0; i = i < 0 ? 0 : i >= this.gx ? this.gx - 1 : i; j = j < 0 ? 0 : j >= this.gz ? this.gz - 1 : j;
+    let mw = 0, my = 0, mx = 0, mz = 0, ms = 99, mc = 0, mq = 0, mt = 0, nw = 0, ny = 0, nx = 0, nz = 0, ns = 99, nc = 0, n = 0, top = -1e9, bore = 0, full = 0, mn = 0; const yd = this.yd ||= new Float64Array(120), rtb = this.rtb;
     for (let c = j * this.gx + i, p = this.cs[c], e = this.cs[c + 1]; p < e; p++) {
       const q = this.ce[p], o = q * ST, px = x - S[o], pz = z - S[o + 1], dx = S[o + 2], dz = S[o + 3], hw = S[o + 7], kd = K[q], tu = (px * dx + pz * dz) * S[o + 4], t = tu < 0 ? 0 : tu > 1 ? 1 : tu, ex = px - t * dx, ez = pz - t * dz, d2 = ex * ex + ez * ez, R = kd === 1 ? hw + .3 : hw + EDGE; if (d2 >= R * R) continue;
-      const y = S[o + 5] + t * S[o + 6] + (tu - t) * G[q * 2], sl = G[q * 2 + 1]; let w = 1 - d2 / (R * R); w *= w * IMP[C[q]]; w += 1e-6;
+      const y = S[o + 5] + t * S[o + 6] + (tu === t ? 0 : (tu - t) * GU[tu < 0 ? q * 2 : q * 2 + 1]), sl = G[q * 2 + 1]; let w = 1 - d2 / (R * R); w *= w * IMP[C[q]]; w += 1e-6;
       if (kd) { if (kd === 2) { if (yRef > y + 6.5 || yRef < y - 5) continue; bore = full = 1; if (y > top) top = y; } else { const e = y - yRef - .55; if (e > .6) continue; if (e > 0) w *= 1 - e / .6; else full = 1; if (y > top) top = y; } if (n < 24) { const m = n++ * 6; cd[m] = y; cd[m + 1] = w; cd[m + 2] = dx * sl; cd[m + 3] = dz * sl; cd[m + 4] = C[q]; cd[m + 5] = kd; } continue; }
-      const sd = Math.sqrt(d2) - hw; if (C[q] < 9) { mw += w; my += w * y; mx += w * dx * sl; mz += w * dz * sl; if (sd < ms) { ms = sd; mc = C[q]; mq = q; mt = t; } } else { nw += w; ny += w * y; nx += w * dx * sl; nz += w * dz * sl; if (sd < ns) { ns = sd; nc = C[q]; } }
+      const sd = Math.sqrt(d2) - hw; if (C[q] < 9) { if (sd < ms) { ms = sd; mc = C[q]; mq = q; mt = t; } if (mn < 20) { const m = mn++ * 6; yd[m] = y; yd[m + 1] = w; yd[m + 2] = dx * sl; yd[m + 3] = dz * sl; yd[m + 4] = sd; yd[m + 5] = rtb[q]; } } else { nw += w; ny += w * y; nx += w * dx * sl; nz += w * dz * sl; if (sd < ns) { ns = sd; nc = C[q]; } }
     }
+    for (let i = 0; i < mn; i++) { const a = i * 6; let w = yd[a + 1]; if (mn > 1) for (let j = 0; j < mn; j++) { const b = j * 6; if (yd[b + 5] >= yd[a + 5]) continue; const u = (yd[b + 4] + 3.2) * .19; if (u < 1) w *= u <= 0 ? .12 : .12 + .88 * u * u * (3 - 2 * u); } mw += w; my += w * yd[a]; mx += w * yd[a + 2]; mz += w * yd[a + 3]; } // baskın yolun içinde yan sokağın eğimi hissedilmez
     let y, hx, hz, s, sm = 99; if (mw > 0) { my /= mw; mx /= mw; mz /= mw; }
     if (!(ms <= 0)) { // arazi
       const T = this.at(x, z), H = T.h, u = clamp((x - this.x0 - T.tx * TS) * .25, 0, 63.999), v = clamp((z - this.z0 - T.tz * TS) * .25, 0, 63.999), a = u | 0, b = v | 0, f = u - a, q = v - b, k = b * N1 + a, A = H[k], B = H[k + 1], D = H[k + N1], E = H[k + N1 + 1];
@@ -225,9 +227,9 @@ export class Izmit {
       if (nw > 0) { const t = ns <= 0 ? 0 : ns * ns * (3 * EDGE - 2 * ns) / (EDGE * EDGE * EDGE); ny /= nw; nx /= nw; nz /= nw; y = ny + (y - ny) * t; hx = nx + (hx - nx) * t; hz = nz + (hz - nz) * t; if (ns < .1) s = CSURF[nc]; }
       if (mw > 0) { const t = ms * ms * (3 * EDGE - 2 * ms) / (EDGE * EDGE * EDGE); y = my + (y - my) * t; hx = mx + (hx - mx) * t; hz = mz + (hz - mz) * t; if (ms < .12) s = CSURF[mc]; else if (this.rfm && this.rfm[mq] >> (mt * 16 > 15 ? 15 : mt * 16 | 0) & 1 && (x - S[mq * ST]) * S[mq * ST + 3] > (z - S[mq * ST + 1]) * S[mq * ST + 2]) { y += .14 * smooth(.1, .42, ms) + .08 * smooth(.42, 2, ms); s = ms < .3 ? 1 : 3; } else if (this.kal && this.kal[this.sw[mq]]) { const L = Math.sqrt(1 / S[mq * ST + 4]), kg = mc < 5 ? 2.3 : mc === 5 ? 1.7 : 1.2; let k = smooth(.05, .3, ms) * (1 - smooth(kg, kg + .35, ms)); if (k > 0 && this.kol) { if (this.kol[this.sa[mq]] > 2) k *= smooth(6, 9, mt * L); if (this.kol[this.sb[mq]] > 2) k *= smooth(6, 9, (1 - mt) * L); } y += .095 * k; if (k > .3) s = 1; } }
     } else { y = my; hx = mx; hz = mz; s = CSURF[mc]; }
-    if (n && (full || mw > 0)) { // tabliye / tünel tabanı; uçtaki yolla yumuşak karışır
+    if (n && (full || mw > 0 && top - my < 1.4)) { // tabliye / tünel tabanı; uçtaki yolla yumuşak karışır
       let W = 0, Y = 0, a = 0, b = 0, cc = 9, bw = 0; for (let k = 0; k < n; k++) { const m = k * 6, e = top - cd[m]; if (e > 1.5) continue; const w = cd[m + 1] * (e < .7 ? 1 : (1.5 - e) / .8); W += w; Y += w * cd[m]; a += w * cd[m + 2]; b += w * cd[m + 3]; if (w > bw) { bw = w; cc = cd[m + 4]; } }
-      if (mw > 0) { const e = Math.abs(top - my); if (e < 1.5) { const w = mw * (e < .7 ? 1 : (1.5 - e) / .8); W += w; Y += w * my; a += w * mx; b += w * mz; } }
+      for (let i = 0; i < mn; i++) { const m = i * 6, e = Math.abs(top - yd[m]); if (e < 1.5) { const w = yd[m + 1] * (e < .7 ? 1 : (1.5 - e) / .8); W += w; Y += w * yd[m]; a += w * yd[m + 2]; b += w * yd[m + 3]; } } // komşu yollar tek tek: alttaki yol ortalamayı aşağı çekmesin
       if (W > 0 && !(ms < 0 && my > Y / W + .9 && my <= yRef + .55 && !bore)) { y = Y / W; hx = a / W; hz = b / W; s = CSURF[cc]; }
     }
     const l = 1 / Math.sqrt(hx * hx + 1 + hz * hz); g.nx = -hx * l; g.ny = l; g.nz = -hz * l; g.y = y; g.s = s; return g;

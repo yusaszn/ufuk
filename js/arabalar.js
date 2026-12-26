@@ -52,7 +52,7 @@ export const YENI = [];
 // eski arabaların galeri bilgisi (yeni arabalarınki kendi dosyasında)
 const ESKI = {
   tof: ['Klasik', 'Köşeli Türk sedanı, hafif ve arkadan itişli.'], suv: ['Arazi', 'Yüksek ve sağlam, yol bitince de gider.'], ran: ['Kamyonet', 'Açık kasalı, dört çeker iş arabası.'], rally: ['Hatchback', 'Ralliden gelme, toprakta da asfaltta da çevik.'],
-  mus: ['Klasik', 'Sekiz silindirli, geniş kaputlu eski Amerikan.'], yil: ['Coupe', 'Dört çeker, turbolu, uzun yolda rahat.'], sup: ['Spor', 'Doksanlardan altı silindirli turbo efsanesi.'], kale: ['Arazi', 'Lüks, ağır ve çok güçlü arazi aracı.'], gt: ['Spor', 'Ortadan motorlu, oyunun en hızlısı.'], tir: ['Çekici', 'Kendi yükünü taşıyan çekici, dorseyle çalışır.'],
+  mus: ['Klasik', 'Sekiz silindirli, geniş kaputlu eski Amerikan.'], yil: ['Coupe', 'Uzun kaputlu, sekiz silindirli, uzun yolda rahat.'], sup: ['Spor', 'Doksanlardan altı silindirli turbo efsanesi.'], kale: ['Arazi', 'Lüks, ağır ve çok güçlü arazi aracı.'], gt: ['Spor', 'Ortadan motorlu, oyunun en hızlısı.'], tir: ['Çekici', 'Kendi yükünü taşıyan çekici, dorseyle çalışır.'],
 };
 const HEP = [['Beyaz', '#f3f3f1'], ['Siyah', '#15171b'], ['Gri', '#8d949c'], ['Kırmızı', '#d01018'], ['Mavi', '#0a4fd0'], ['Yeşil', '#1d5a3a'], ['Sarı', '#f5c400'], ['Turuncu', '#f08010']];
 export const yeni = id => YENI.find(a => a.id === id);

@@ -72,7 +72,7 @@ export default {
   def: { spec: G, shape, paintAtlas, parts },
   jant: { ben: 'sedan', k: .735, Rd: .172, face: [0xb4b9be, .85, .28], side: [0x17181a, .4, .4], lip: [0xa9aeb3, .85, .28], brl: [0x1c1d1f, .4, .5], cal: [0x2a2c30, .3, .5] },
   ic: { tip: 'suv', ben: 'kale', renk: { s: 0x3b3e43, i: 0x8c8f92, d: 0x1f2124, k: 0x3a3d42, r: 0xa9a8a2, t: 0x9ba0a5, f: 0x17181a, j: 0x3a4a5c }, cfg: { d: 0x1f2124, a: 0x3a3d42, s: 0x8b8f94, sd: 0, sr: 2.4, m: 0xb9bdc2, k: 0x4fb0c0, e: 0xb07f5f, j: 0x3a4a5c, max: 200, gece: '#d8f2ff', ibre: '#48d0e0', dir: 'modern', r: .18, isik: [.3, .85, 1], tut: 0, kad: 'elk' }, tavan: 0xa9a8a2, dip: .05 },
-  kapi: { hat: [[.86, .385], [.935, .48], [.935, .93], [.9, null], [.33, 'c'], [-.175, 'c'], [-.175, .385]] },
+  kapi: { hat: [[.86, .385], [.935, .48], [.935, .93], [.9, null], [.33, 'c'], [-.175, 'c'], [-.175, .385]], arka: [[-.19, .385], [-.19, 'c'], [-1.02, 'c'], [-1.155, 1.13], [-1.14, .95], [-1.08, .74], [-.9, .385]] },
   koltuk: [[-.34, .778, .3], [.4, .798, -.54], [-.4, .798, -.54], [0, .798, -.54]], // yolcu yerleri: ön sağ, arka sol, arka sağ, arka orta
   mod: { tip: 'oto', tarz: { sokak: { ac: 'Hafif basık, koyu jant', m: { jt: 1, jr: 4 } }, yaris: { ac: 'Basık, şeritli', m: { jt: 2, jr: 6 }, p: { sr: 1 } }, mahalle: { ac: 'Yere yakın, neonlu', m: { jt: 4 }, p: { nr: 3, cm: 1 } } } },
   kat: { tip: 'hb', kanat: [.6, 1.45, -1.55], kaput: [[1.28, .72], [1.75, .68], [2.15, .645], [2.2, .5]], no: [.38, .72, .165], tavan: [-1.3, .28] },

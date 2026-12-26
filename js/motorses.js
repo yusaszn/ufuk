@@ -29,7 +29,7 @@ const egri = {}; const kiv = (dr, as) => egri[dr] ||= (() => { const n = 1025, c
 const DB = { v10: [-3.7, -.6, -.5, -2.9], i4d: [-2, 3.4, 4.7, .8], v8: [0, 0, 0, -1.5], v8b: [-3, -1, -1.2, -2.5], v8k: [-1.2, 0, -1.2, 0], i6: [-1, 0, -.8, 0], tdi: [-.8, 1.4, 0, 0], tir: [-2.3, -.6, .6, -1.1] }; dagit(DB, a => DB[a.ses?.tur]);
 const olcek = E => clamp((E.pk[0][0] / 430) ** .3, .66, 1.35); // büyük motorun borusu kalın ve uzundur
 const S = { v: sifir(), id: '', key: -1, lf: 0, lt: 0, on: null, h: null, al: 0, alT: 0, e: null, ft: 0, pn: 0 }; let C = null, son = null;
-const guc = () => S.v.m === 2, secim = () => S.v.e * 2 + guc(), git = (p, v, t, k) => { if (Math.abs(v - (p._v ?? 9)) < .004) return; p._v = v; p.setTargetAtTime(v, t, k); };
+const guc = () => S.v.m === 2 || !!C?.P.s.ay?.t, secim = () => S.v.e * 2 + guc(), git = (p, v, t, k) => { if (Math.abs(v - (p._v ?? 9)) < .004) return; p._v = v; p.setTargetAtTime(v, t, k); };
 const MO = {
   // mount: motor satırı seçime göre değişir (fabrikada aynı nesne döner)
   tur(E) {
@@ -98,7 +98,7 @@ export const durum = () => S; // deneme için
 export function onizle(ne) { const snd = C?.snd; if (!snd) return; snd.init(); if (ne === 'k') { if (S.v.k || snd.c) { snd.horn(false); snd.horn(true); setTimeout(() => snd.horn(false), S.v.k === 3 ? 300 : 750); } return; } S.on = { t0: null, son: performance.now() + 5000 }; }
 
 // ---------- bağlantı ----------
-function koy(v) { const e0 = S.v; S.v = v; if (!C) return; C.P.ay = surus(v); S.al = 0; const snd = C.snd; if (S.h && e0.k !== v.k) snd.horn(false); if (snd.c && snd.e && !snd.job && !snd.nw && (e0.e !== v.e || guc() !== (e0.m === 2))) snd.mount(snd.e.k); }
+function koy(v) { const e0 = S.v; S.v = v; if (!C) return; C.P.ay = surus(v); S.al = 0; const snd = C.snd; if (S.h && e0.k !== v.k) snd.horn(false); if (snd.c && snd.e && !snd.job && !snd.nw && (snd.e.sk !== secim())) snd.mount(snd.e.k); }
 export function sesBagla(o) { C = o; C.snd.mo = MO; if (son) { const q = son; son = null; uygula(...q); } } // o: { P, SV, snd, fx, view(), oyunda() }
 // arkadaş arabasında yalnız kayıt tutulur (oyun arkadaşların motorunu çalmaz); kendi arabanda ses ve sürüş değişir
 export function uygula(view, id, m) { if (!view) return; const v = gecerli(m?.ses); view.ses = v; if (!C) { son = [view, id, m]; return; } if (C.view() === view) { S.id = id; S.key = -1; koy(v); } }
@@ -114,13 +114,12 @@ function* olcum(s, ay) {
 }
 export function olc(s, ay) { const g = olcum(s, ay); let r; while (!(r = g.next()).done); return r.value; }
 // telefon takılmasın diye 6 ms'lik parçalarla ölçer; sürer(): kutu hâlâ ekranda mı
-function olcYavas(L, surer, bitti) { const R = []; let g = null; const f = () => { if (!surer()) return; const t = performance.now(); while (performance.now() - t < 6) { if (!g) { if (R.length === L.length) return bitti(...R); g = olcum(...L[R.length]); } const r = g.next(); if (r.done) { R.push(r.value); g = null; } } setTimeout(f, 8); }; if (L.every(q => OL.has(olcAd(...q)))) bitti(...L.map(q => olc(...q))); else setTimeout(f, 30); }
+export function olcYavas(L, surer, bitti) { const R = []; let g = null; const f = () => { if (!surer()) return; const t = performance.now(); while (performance.now() - t < 6) { if (!g) { if (R.length === L.length) return bitti(...R); g = olcum(...L[R.length]); } const r = g.next(); if (r.done) { R.push(r.value); g = null; } } setTimeout(f, 8); }; if (L.every(q => OL.has(olcAd(...q)))) bitti(...L.map(q => olc(...q))); else setTimeout(f, 30); }
 export const sekme = {
   id: 'ses', ad: 'Ses ve motor', sira: 80,
   kur(kap, id, m, degis) {
     kap.textContent = ''; const v = m.ses = gecerli(m.ses), sec = (k, i) => { v[k] = i; degis?.(k); if (C && C.SV.car === id && AN.some(n => S.v[n] !== v[n])) koy({ ...v }); if (k === 'e' || k === 'm') onizle('e'); else if (k === 'k') onizle('k'); else C?.snd.click(); this.kur(kap, id, m, degis); };
-    const grup = (ad, k, L, S0 = L.map((_, i) => i), alt) => { const d = el('div'), g = el('div', 'sg'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', ad); for (const i of S0) { const b = el('button', v[k] === i ? 'on' : '', L[i]); if (alt?.[i]) { const s = el('small', '', alt[i]); s.style.cssText = 'display:block;font:500 13px/1.1 Barlow,Arial;opacity:.75'; b.append(s); } b.setAttribute('aria-pressed', v[k] === i); b.onclick = () => sec(k, i); g.append(b); } d.append(el('h3', '', ad), g); kap.append(d); };
-    grup('Egzoz sesi', 'e', EGZOZ, SIRA); grup('Motor', 'm', MOTOR, undefined, ['', '%8 fazla güç', '%18 fazla güç']); { const s = C?.P.s; if (s && C.SV.car === id) { const ayr = v.m ? surus({ m: v.m }) : null, d = el('div'), ust = el('div', '', 'Hız ölçülüyor…'), alt = v.m ? el('div', '', '\u00a0') : null; let a, b; const sat = o => [a.t && b.t && `0-100: ${vir(o.t)} sn`, a.t2 && b.t2 && `0-200: ${vir(o.t2)} sn`, `son hız: ${Math.round(o.v)} km/sa`].filter(Boolean).join(', '); d.style.cssText = 'font-size:15px;line-height:1.35'; d.append(ust); if (alt) { alt.style.opacity = .65; d.append(alt); } kap.append(d); olcYavas(ayr ? [[s, null], [s, ayr]] : [[s, null]], () => d.isConnected, (x, y = x) => { a = x; b = y; ust.textContent = sat(b); if (alt) alt.textContent = 'Fabrikada ' + sat(a); }); } }
-    grup('Fren', 'f', FREN, undefined, ['', 'Daha erken durur']); grup('Korna', 'k', KORNA);
+    const grup = (ad, k, L, S0 = L.map((_, i) => i), alt) => { const d = el('div'), g = el('div', 'sg'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', ad); for (const i of S0) { const b = el('button', v[k] === i ? 'on' : '', L[i]); if (alt?.[i]) { const s = el('small', '', alt[i]); s.style.cssText = 'display:block;font:500 13px/1.1 Barlow,Arial;opacity:.75'; b.append(s); } b.dataset.k = 'ses.' + k + ':' + i; b.setAttribute('aria-pressed', v[k] === i); b.onclick = () => sec(k, i); g.append(b); } d.append(el('h3', '', ad), g); kap.append(d); };
+    grup('Egzoz sesi', 'e', EGZOZ, SIRA); grup('Korna', 'k', KORNA);
   },
 };

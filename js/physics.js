@@ -55,7 +55,7 @@ export class Vehicle {
   torque(rpm) { const x = rpm / this.s.eng.red; if (this.s.elk) return x > 1 ? 0 : Math.min(1, this.s.elk / Math.max(x, .001)) * smooth(1.005, .985, x); return x > 1 ? 0 : clamp(.62 + 1.05 * x - .78 * x * x, 0, 1) * smooth(1.005, .985, x); }
 
   step(dt, inp) {
-    const s = this.s, W = this.w, v = this.vel, av = this.av, p = this.pos, ay = this.ay || AY0; this.axes(); const { fw, up, lf } = this;
+    const s = this.s, W = this.w, v = this.vel, av = this.av, p = this.pos, ay = this.ay || s.ay || AY0; this.axes(); const { fw, up, lf } = this;
     this.f.x = this.f.z = this.tq.x = this.tq.y = this.tq.z = 0; this.f.y = -s.m * G;
     const vf = v.x * fw.x + v.y * fw.y + v.z * fw.z, vl = v.x * lf.x + v.y * lf.y + v.z * lf.z, spd = this.speed, wet = W.wet || 0;
     // --- vites / pedal mantığı
@@ -98,7 +98,7 @@ export class Vehicle {
     T -= (1 - thr) * s.tq * .11 * Math.min(1, rpm / red + .05) * Math.sign(drv * gr || 0) * (Math.abs(drv) > 1 ? 1 : 0) * (low ? 1.8 : 1); this.load = thr;
     let Tw = T * gr * .9;
     // çekiş kontrolü
-    const asph = wh[2].surf < 2; if (thr > 0 && (s.tcs || ay.g)) { let m = 0; for (const w of wh) if (w.drv > 0 && w.on) m = low ? m + w.sr * w.drv : Math.max(m, w.sr); const lim = asph ? .125 - .04 * esp * Math.min(1, Math.max(Math.abs(wh[2].b), Math.abs(wh[3].b))) : .34; if (ay.g && T > 0) { this.ek = Math.min(1 - smooth(lim * .75, lim * 1.25, m), (this.ek || 0) + dt * 3); Tw *= 1 + ay.g * smooth(ay.a, ay.b, rpm / red) * this.ek; } /* ek güç teker kayınca hemen kesilir, yavaşça döner */ if (m > lim) Tw *= 1 - s.tcs * smooth(lim, lim * 3, m) * .85; }
+    const asph = wh[2].surf < 2; if (thr > 0 && (s.tcs || ay.g || ay.h)) { let m = 0; for (const w of wh) if (w.drv > 0 && w.on) m = low ? m + w.sr * w.drv : Math.max(m, w.sr); const lim = asph ? .125 - .04 * esp * Math.min(1, Math.max(Math.abs(wh[2].b), Math.abs(wh[3].b))) : .34; if ((ay.g || ay.h) && T > 0) { this.ek = Math.min(1 - smooth(lim * .75, lim * 1.25, m), (this.ek || 0) + dt * 3); Tw *= 1 + ((ay.h || 0) + ay.g * smooth(ay.a, ay.b, rpm / red)) * this.ek; } /* ek güç teker kayınca hemen kesilir, yavaşça döner */ if (m > lim) Tw *= 1 - s.tcs * smooth(lim, lim * 3, m) * .85; }
     if (nOn > 1 && spd > 8 && Tw * vf > 0) Tw *= 1 - .75 * esp * smooth(bL, bL * 2.4, ab); // savrulurken gazı kısar
     const hold = thr < .03 && spd < .9 && nOn > 1; // yokuşta durma
     // --- lastik
@@ -114,7 +114,7 @@ export class Vehicle {
         let fx = w.wx, fy = w.wy, fz = w.wz; const dn2 = fx * nx + fy * ny + fz * nz; fx -= nx * dn2; fy -= ny * dn2; fz -= nz * dn2; const fl = 1 / (Math.hypot(fx, fy, fz) || 1); fx *= fl; fy *= fl; fz *= fl;
         const sx = ny * fz - nz * fy, sy = nz * fx - nx * fz, sz = nx * fy - ny * fx, cvx = v.x + av.y * rz - av.z * ry, cvy = v.y + av.z * rx - av.x * rz, cvz = v.z + av.x * ry - av.y * rx;
         const vx = cvx * fx + cvy * fy + cvz * fz, vy = cvx * sx + cvy * sy + cvz * sz, soft = w.surf >= 2, srp = soft ? .24 : .115, sap = soft ? .24 : .135;
-        const N0 = s.m * G / 4; let m = tut(s, w.surf, wet) * (1 - .06 * clamp(N / N0 - 1, -1, 3)) * w.gm; if (low && soft) m *= 1.12; w.mN = m * N;
+        const N0 = s.m * G / 4; let m = tut(s, w.surf, wet) * (1 - .06 * clamp(N / N0 - 1, -1, 3)) * w.gm * (ay.fg ? 1 + ay.fg * brk : 1); if (low && soft) m *= 1.12; w.mN = m * N;
         // teker hızı örtük çözülür (motor ve fren torku lastik kuvvetiyle aynı anda dengelenir): sahte kayma olmaz, yanal tutuş frende ve gazda erimez
         const sa = Math.atan2(vy, Math.max(Math.abs(vx), .6)), b = sa / sap * (hb && !w.f ? .75 : 1), mN = m * N, sad = Math.max(Math.abs(vx), 2.6), dc = soft ? .08 : .13, kw = dt * r / Iw; w.b = b;
         const Fq = o => { const a = (o * r - vx) / Math.max(sad, Math.abs(o * r) * .6) / srp, q = Math.hypot(a, b) + 1e-6; Q = q; A = a; return mN * (q < 1 ? 2 - q : (1 - dc * smooth(1, 5, q)) / q); };
