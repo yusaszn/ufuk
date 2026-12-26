@@ -57,7 +57,7 @@ export class P2P {
       const o = { konu: this.konu, vasiyet: [a, will], mesaj: (k, v) => { if (tur === this.tur) this.mesaj(k, v, tur).catch(() => { }); }, degis: x => { if (tur !== this.tur) return; if (x) { this.duy = Math.min(this.duy, sn() + (this.kod ? Math.random() * .4 : 0)); this.duyN = Math.min(this.duyN, 2); if (!this.kod) { this.kod = kod; son(); } } else for (const p of this.peers.values()) if (p.relay) p.rT = Math.min(p.rT, sn() - 14); if (!x && !this.kod && this.A.length === this.o.araci.length && this.A.every(y => y.den > 1 && !y.w)) son(new Error(YOK)); } };
       this.A = []; for (const u of this.o.araci) this.A.push(new Araci(u, o));
     });
-    this.vazgec = null; this.tm = setInterval(() => this.tik(), 500); this.tik(); addEventListener('pagehide', this.git); addEventListener('pageshow', this.gel); addEventListener('online', this.uyan); document.addEventListener('visibilitychange', this.uyan); this.agT = navigator.connection?.type; navigator.connection?.addEventListener?.('change', this.ag);
+    this.vazgec = null; this.oyT = sn(); this.oy = null; this.tm = setInterval(() => this.tik(), 500); this.tik(); addEventListener('pagehide', this.git); addEventListener('pageshow', this.gel); addEventListener('online', this.uyan); document.addEventListener('visibilitychange', this.uyan); this.agT = navigator.connection?.type; navigator.connection?.addEventListener?.('change', this.ag);
   }
   // o: düz JSON nesnesi. Doğrudan bağlı olanlara hemen; yavaş yoldakilere saniyede en çok 5 kez, sessiz
   send(o) {
@@ -77,11 +77,11 @@ export class P2P {
   async mesaj(k, v, tur) {
     if (!k.startsWith(this.kok + '/') || v.length < 30 || !this.jet()) return; const im = hex(v.subarray(0, 12)); if (this.gor.has(im)) return; this.gor.add(im); if (this.gor.size > 600) { let i = 0; for (const x of this.gor) { this.gor.delete(x); if (++i > 200) break; } } // aynı mesaj öbür aracıdan da gelir
     let m; try { m = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: v.subarray(0, 12), additionalData: enc.encode(k) }, this.key, v.subarray(12)))); } catch { return; } if (tur !== this.tur || !nes(m) || !KIM.test(m.i) || m.i === this.id || !Number.isSafeInteger(m.n)) return;
-    const s = k.slice(this.kok.length + 1); if (m.t === 'x') { if (s === 'a') { this.olu.add(m.i); this.at(m.i); } return; } if (this.olu.has(m.i)) return; if (m.t === 'w') { const p = this.peers.get(m.i); if (p && s === 'a') p.suphe = sn(); return; }
+    const s = k.slice(this.kok.length + 1); if (m.t === 'x') { if (s === 'a') { const p = this.peers.get(m.i); if (p?.acik) p.suphe = sn(); else { this.olu.add(m.i); this.at(m.i); } } return; } if (this.olu.has(m.i)) return; if (m.t === 'w') { const p = this.peers.get(m.i); if (p && s === 'a') p.suphe = sn(); return; }
     let S = this.sirali.get(m.i); if (!S) { if (this.sirali.size > 60) this.sirali.delete(this.sirali.keys().next().value); this.sirali.set(m.i, S = { u: 0, g: new Set() }); } if (m.n <= S.u - 100 || S.g.has(m.n)) return; S.g.add(m.n); if (m.n > S.u) S.u = m.n; if (S.g.size > 200) for (const x of S.g) if (x <= S.u - 100) S.g.delete(x); // eski kaydı yeniden oynatmaya karşı
     const n = sn(); if (s === 'a') { if (m.t === 'a') { const p = this.tani(m.i); if (p) { p.son = n; p.duyum = false; if (!p.acik && !p.pc) { p.sira = Math.min(p.sira, n); this.hemen(); } } } return; }
     if (s === 'r/' + m.i) { const p = this.peers.get(m.i); if (p?.el && m.t === 's' && !p.acik && m.n > p.rn) { p.rn = m.n; p.son = n; p.suphe = 0; this.ver(p, m.d); } return; }
-    if (s !== this.id || m.to !== this.id) return; if (m.t === 'f') { if (![...this.peers.values()].some(p => p.el)) this.kayip('Oda dolu (en çok 12 kişi).'); return; }
+    if (s !== this.id || m.to !== this.id) return; if (m.t === 'f') { if (n - this.oyT < 15) { if (this.oy?.tur !== tur) { const o = this.oy = { tur, k: new Set() }; setTimeout(() => { if (this.oy === o) this.oy = null; if (tur === this.tur && o.k.size > [...this.peers.values()].filter(p => p.el).length) this.kayip('Oda dolu (en çok 12 kişi).'); }, 2500); } if (this.oy.k.size < 40) this.oy.k.add(m.i); } return; }
     const p = this.tani(m.i); if (!p) return; p.el = true; p.son = n; p.suphe = 0; const ben = this.id < p.id; // küçük kimlik teklif eder
     if (m.t === 'h') { if (!p.acik && !p.pc && ben) p.sira = Math.min(p.sira, n); else if (!p.acik && !ben && n - p.hT > 2) this.selam(p); }
     else if (m.t === 'o' && !ben && this.sdp(m) && m.k > p.k) { if (n - p.oT < .5) return; p.oT = n; this.yanitla(p, m); }
@@ -94,7 +94,7 @@ export class P2P {
   sdp(m) { return typeof m.sdp === 'string' && m.sdp.length < 9000 && m.sdp.startsWith('v=0') && Number.isSafeInteger(m.k); }
   // yeni kimlik: kayıt aç. Gerçek sayılması için bana (rastgele kimliğime) şifreli mesaj atması gerekir
   tani(id) {
-    let p = this.peers.get(id); if (p) return p; if (this.olu.has(id)) return null; let e = 0; for (const q of this.peers.values()) e += q.el ? 1 : 0; const n = sn(); if (e >= EN) { if (n - (this.doluT || 0) > 1) { this.doluT = n; this.yay('/' + id, { t: 'f', to: id }).catch(() => { }); } return null; } if (this.peers.size >= 24) return null;
+    let p = this.peers.get(id); if (p) return p; if (this.olu.has(id)) return null; let e = 0; for (const q of this.peers.values()) e += q.el ? 1 : 0; const n = sn(); if (e >= EN) { if (n - (this.doluT || 0) > 1) { this.doluT = n; this.yay('/' + id, { t: 'f', to: id }).catch(() => { }); } return null; } if (this.peers.size >= 24) { const q = [...this.peers.values()].find(q => !q.el && !q.acik); if (!q) return null; pcKapat(q); this.peers.delete(q.id); }
     p = { id, el: false, relay: false, acik: false, var: false, pc: null, dc: null, k: 0, son: n, ilk: n, kopuk: n, bas: -99, sira: n, hata: 0, hT: -9, oT: -9, rn: 0, rT: -99, iste: 0, yol: [], suphe: 0, bk: 0, bn: 0, bek: [], is: Promise.resolve(), jet: kova(60, 120), rtt: 0, pT: 0, lT: n }; this.peers.set(id, p); return p;
   }
   selam(p) { p.hT = sn(); this.de(p, { t: 'h' }); }
@@ -126,7 +126,7 @@ export class P2P {
   hemen() { this.hz ||= setTimeout(() => { this.hz = 0; this.tik(); }, 20); }
   canlan() { if (!this.kod) return; const n = sn(); if (n - this.uT < 3) return; this.uT = n; for (const a of this.A) a.yokla(); this.duy = n + .3; this.duyN = 0; this.tikT = n; for (const p of this.peers.values()) { p.son = n; p.suphe = 0; if (p.acik) { p.dcSon = Math.min(p.dcSon, n - 3); p.pT = 0; } else { p.hata = 0; p.sira = n + .5; } } this.tik(); }
   tik() {
-    if (!this.kod) return; const n = sn(), uz = n - this.tikT; this.tikT = n; if (uz > 5) { this.uT = -9; return this.canlan(); } let bagli = 0; const ac = this.A.some(a => a.acik); // uyuyup uyandıysak önce toparlan
+    if (!this.kod) return; const n = sn(), uz = n - this.tikT; this.tikT = n; if (this.olu.size > 400) { let i = 0; for (const x of this.olu) { this.olu.delete(x); if (++i > 200) break; } } if (uz > 5) { this.uT = -9; return this.canlan(); } let bagli = 0; const ac = this.A.some(a => a.acik); // uyuyup uyandıysak önce toparlan
     for (const p of [...this.peers.values()]) {
       if (n - p.son > (p.suphe && n - p.suphe > 4 ? 5 : p.el ? 35 : 16)) { this.at(p.id); continue; }
       if (p.acik) { if (n - p.dcSon > 9) { this.koptu(p); return; } bagli++; try { if (n - p.pT > 1.9) { p.pT = n; p.dc.send('!p' + performance.now().toFixed(1)); } if (n - p.lT > 10) { p.lT = n; p.dc.send('!l' + [...this.peers.values()].filter(q => q.acik && q !== p).map(q => q.id)); } } catch { } continue; }

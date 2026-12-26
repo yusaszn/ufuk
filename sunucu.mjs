@@ -17,7 +17,7 @@ srv.on('upgrade', (q, c) => {
   c.on('data', d => {
     buf = Buffer.concat([buf, d]); if (buf.length > 32768) return bye(); while (buf.length >= 2) {
       const op = buf[0] & 15; let n = buf[1] & 127, p = 2; if (!(buf[1] & 128) || n === 127) return bye(); if (n === 126) { if (buf.length < 4) return; n = buf.readUInt16BE(2); p = 4; } if (n > 4096) return bye(); if (buf.length < p + 4 + n) return; const m = buf.subarray(p, p + 4), b = Buffer.from(buf.subarray(p + 4, p + 4 + n)); for (let i = 0; i < n; i++) b[i] ^= m[i & 3]; buf = buf.subarray(p + 4 + n); if (op === 8) return bye(); if (op === 9) { c.write(Buffer.concat([Buffer.from([138, b.length]), b.subarray(0, 125)])); continue; } if (op !== 1) continue; let j; try { j = JSON.parse(b.toString()); } catch { continue; } if (!j || typeof j !== 'object') continue;
-      if (typeof j.j === 'string' && !me.room && /^[A-Z0-9]{3,6}$/.test(j.j)) { let r = rooms.get(j.j); if (!r) rooms.set(j.j, r = new Set()); if (r.size >= 12) return bye(); me.room = j.j; r.add(me); for (const x of r) if (x !== me && x.last) c.write(frame(JSON.stringify({ i: x.id, p: x.last }))); } else if (j.p && typeof j.p === 'object' && me.room) { me.last = j.p; tell(rooms.get(me.room), { i: me.id, p: j.p }); }
+      if (typeof j.j === 'string' && !me.room && /^[A-Z0-9]{3,6}$/.test(j.j)) { let r = rooms.get(j.j); if (!r) rooms.set(j.j, r = new Set()); if (r.size >= 12) { c.end(frame('{"dolu":1}')); return; } me.room = j.j; r.add(me); for (const x of r) if (x !== me && x.last) c.write(frame(JSON.stringify({ i: x.id, p: x.last }))); } else if (j.p && typeof j.p === 'object' && me.room) { me.last = j.p; tell(rooms.get(me.room), { i: me.id, p: j.p }); }
     }
   });
 });

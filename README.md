@@ -8,7 +8,9 @@ Tarayıcıda oynanan üç boyutlu açık dünya araba oyunu. Kurulum yok, telefo
 
 ## Arkadaşlarla
 
-Menüden lobiyi aç, oda kur ve "Linki paylaş" düğmesine bas. Linke dokunan arkadaşın aynı odaya gelir. Oyuncular birbirine doğrudan bağlanır, arada oyun sunucusu yoktur. Aynı odadaki kişiler ve oyuncuları buluşturan herkese açık servisler (HiveMQ, EMQX, Mosquitto, Google ve Cloudflare STUN) teknik olarak internet adresini görebilir; linki yalnızca tanıdıklarına gönder. Oyun bilgisi oda koduyla şifrelenir.
+Oyunu açan herkes kendiliğinden aynı ortak sunucuya girer; arkadaşına linki göndermen yeter. Bir sunucu 12 kişiliktir, dolunca oyun seni sıradakine alır. Ayrı oynamak isteyen lobide özel oda kurar; oraya yalnızca linki ya da kodu olan girer.
+
+Arada oyun sunucusu yoktur: oyuncular birbirine doğrudan bağlanır, odanın sahibi olmaz, içeridekiler onu ayakta tutar. Bu yüzden aynı yerdeki kişiler ve oyuncuları buluşturan herkese açık servisler (HiveMQ, EMQX, Mosquitto, Google ve Cloudflare STUN) teknik olarak internet adresini görebilir. Mikrofonu açarsan bulunduğun yerdeki herkes duyar.
 
 ## Bilgisayarında çalıştırma
 
