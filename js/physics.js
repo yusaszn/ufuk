@@ -63,6 +63,8 @@ export class Vehicle {
     if (this.gear >= 0) { if (brk > .05 && thr < .05 && vf < .7) { this.gear = -1; } }
     else if (thr > .05) { if (vf > -.7) this.gear = 1; else { brk = thr; thr = 0; } }
     if (this.gear === -1 && brk > .05 && (inp.t || 0) < .05) { thr = brk * .8; brk = 0; } brk = Math.min(1, brk * ay.p);
+    // patinaj: dururken gazla birlikte fren ya da el freni. İtiş tekerleri boşa döner, öbür dingil arabayı tutar; bırakınca hızla dönen tekerle kalkar
+    const on2 = s.split > .6; if (this.pat) { if (!inp.pt || thr < .25 || !(brk > .15 || hb) || spd > 7 || this.gear < 1) this.pat = 0; } else if (inp.pt && thr > .35 && (brk > .3 || hb) && spd < 2.6 && this.gear > 0 && !this.low && this.nOn > 2) { this.pat = 1; this.pg = 0; } const pat = this.pat; if (pat) this.pg = Math.min(1, this.pg + dt * 1.7);
     const low = this.low && s.crawl, gr = (this.gear < 0 ? -s.rev : s.gears[this.gear - 1]) * s.finalR * (low ? 2.4 : 1) * (1 + (ay.o - 1) * Math.max(0, this.gear - 1) / Math.max(1, s.gears.length - 1));
     // --- direksiyon: tam basış lastiğin tutuş sınırına denk gelir; tuşa geçiş hızla yavaşlar; kayınca ters direksiyon desteği
     const wb = s.zf - s.zr, beta = spd > 4 ? Math.atan2(vl, Math.abs(vf)) : 0, st = clamp(inp.s || 0, -1, 1), wh = this.wh;
@@ -91,7 +93,7 @@ export class Vehicle {
     // --- motor
     const red = s.eng.red, rpmW = Math.abs(drv * gr) * 9.549, rpmV = Math.abs(vf / s.r * gr) * 9.549; this.shiftT -= dt;
     const launch = s.eng.idle + thr * (s.elk ? 0 : low ? 1200 : 2600); let rpm = Math.max(rpmW, this.gear <= 1 ? Math.min(launch, red * .75) : s.eng.idle); if (rpm > red) rpm = red * (1 + Math.min(.015, (rpm - red) / red));
-    this.rpm = lerp(this.rpm, rpm, 1 - Math.exp(-dt * 22));
+    if (pat) rpm = lerp(s.eng.idle, red * (.8 + .035 * Math.sin(this.ptt = (this.ptt || 0) + dt * 31)), this.pg * Math.min(1, .35 + thr * .65)); this.rpm = lerp(this.rpm, rpm, 1 - Math.exp(-dt * 22));
     if (this.shiftT <= 0 && this.gear > 0 && nOn > 1) { const top = low ? 3 : s.gears.length; if (rpmV > red * (.9 + .06 * thr) && this.gear < top) { this.gear++; this.shiftT = .16; this.events.push(['shift', 1]); } else if (this.gear > 1 && rpmV * s.gears[this.gear - 2] / s.gears[this.gear - 1] < red * (.5 + .22 * thr)) { this.gear--; this.shiftT = .12; } }
     let boost = 0; if (inp.n && this.nitro > 0 && thr > .1 && this.gear > 0) { boost = 1; this.nitro = Math.max(0, this.nitro - dt * .2); } this.boost = boost;
     let T = this.shiftT > 0 ? 0 : thr * s.tq * this.torque(rpm) * (1 + boost * .55) * (s.pw || 1); if (rpm >= red) T = 0;
@@ -101,10 +103,11 @@ export class Vehicle {
     const asph = wh[2].surf < 2; if (thr > 0 && (s.tcs || ay.g || ay.h)) { let m = 0; for (const w of wh) if (w.drv > 0 && w.on) m = low ? m + w.sr * w.drv : Math.max(m, w.sr); const lim = asph ? .125 - .04 * esp * Math.min(1, Math.max(Math.abs(wh[2].b), Math.abs(wh[3].b))) : .34; if ((ay.g || ay.h) && T > 0) { this.ek = Math.min(1 - smooth(lim * .75, lim * 1.25, m), (this.ek || 0) + dt * 3); Tw *= 1 + ((ay.h || 0) + ay.g * smooth(ay.a, ay.b, rpm / red)) * this.ek; } /* ek güç teker kayınca hemen kesilir, yavaşça döner */ if (m > lim) Tw *= 1 - s.tcs * smooth(lim, lim * 3, m) * .85; }
     if (nOn > 1 && spd > 8 && Tw * vf > 0) Tw *= 1 - .75 * esp * smooth(bL, bL * 2.4, ab); // savrulurken gazı kısar
     const hold = thr < .03 && spd < .9 && nOn > 1; // yokuşta durma
+    const patW = pat ? (4 + lerp(5, 12, smooth(1.2, 5, s.tq * s.gears[0] * s.finalR / s.m)) * this.pg * thr) / s.r : 0; if (pat) Tw = 0;
     // --- lastik
     let slipMax = 0, drift = 0;
     for (let i = 0; i < 4; i++) {
-      const w = wh[i], o = wh[i ^ 1], r = s.r; let Tb = brk * s.brake * ay.f * (w.f ? s.bias : 1 - s.bias) / 2 * 1.6; if (hb && !w.f) Tb += 3800 * Math.max(1, s.m / 2400); if (hold) Tb = 6000; else if (!(hb && !w.f) && spd > 2 && w.on) { const l = w.mN * r * (w.f ? 1 : .92) * Math.sqrt(Math.max(w.f ? .16 : .06, 1 - w.b * w.b)) * (1 - .7 * smooth(.95, 2, -w.sr / (w.surf < 2 ? .115 : .24))) - Math.max(0, -Tw * w.drv * Math.sign(vf)); if (Tb > l) Tb = Math.max(l, 0); } // ABS: teker kilitlenmez, viraj payı kalır
+      const w = wh[i], o = wh[i ^ 1], r = s.r; let Tb = brk * s.brake * ay.f * (w.f ? s.bias : 1 - s.bias) / 2 * 1.6; if (hb && !w.f) Tb += 3800 * Math.max(1, s.m / 2400); const pk = pat && w.f === on2; if (pk) Tb = 0; else if (pat) Tb += 3600 * Math.max(1, s.m / 1600); if (hold) Tb = 6000; else if (!(hb && !w.f) && spd > 2 && w.on) { const l = w.mN * r * (w.f ? 1 : .92) * Math.sqrt(Math.max(w.f ? .16 : .06, 1 - w.b * w.b)) * (1 - .7 * smooth(.95, 2, -w.sr / (w.surf < 2 ? .115 : .24))) - Math.max(0, -Tw * w.drv * Math.sign(vf)); if (Tb > l) Tb = Math.max(l, 0); } // ABS: teker kilitlenmez, viraj payı kalır
       const Iw = w.Iw + (w.drv > 0 && thr > 0 ? .02 * gr * gr / 4 : 0); let om = w.w + Tw * w.drv / Iw * dt; const db = Tb / Iw * dt; const oP = om; om = Math.abs(om) <= db ? 0 : om - Math.sign(om) * db;
       w.N = 0; w.slip = 0; w.sr = 0; w.sa = 0; w.b = 0;
       if (w.on) {
@@ -114,11 +117,12 @@ export class Vehicle {
         let fx = w.wx, fy = w.wy, fz = w.wz; const dn2 = fx * nx + fy * ny + fz * nz; fx -= nx * dn2; fy -= ny * dn2; fz -= nz * dn2; const fl = 1 / (Math.hypot(fx, fy, fz) || 1); fx *= fl; fy *= fl; fz *= fl;
         const sx = ny * fz - nz * fy, sy = nz * fx - nx * fz, sz = nx * fy - ny * fx, cvx = v.x + av.y * rz - av.z * ry, cvy = v.y + av.z * rx - av.x * rz, cvz = v.z + av.x * ry - av.y * rx;
         const vx = cvx * fx + cvy * fy + cvz * fz, vy = cvx * sx + cvy * sy + cvz * sz, soft = w.surf >= 2, srp = soft ? .24 : .115, sap = soft ? .24 : .135;
-        const N0 = s.m * G / 4; let m = tut(s, w.surf, wet) * (1 - .06 * clamp(N / N0 - 1, -1, 3)) * w.gm * (ay.fg ? 1 + ay.fg * brk : 1); if (low && soft) m *= 1.12; w.mN = m * N;
+        const N0 = s.m * G / 4; let m = tut(s, w.surf, wet) * (1 - .06 * clamp(N / N0 - 1, -1, 3)) * w.gm * (ay.fg ? 1 + ay.fg * brk : 1); if (low && soft) m *= 1.12; if (pk) m *= .42; w.mN = m * N;
         // teker hızı örtük çözülür (motor ve fren torku lastik kuvvetiyle aynı anda dengelenir): sahte kayma olmaz, yanal tutuş frende ve gazda erimez
         const sa = Math.atan2(vy, Math.max(Math.abs(vx), .6)), b = sa / sap * (hb && !w.f ? .75 : 1), mN = m * N, sad = Math.max(Math.abs(vx), 2.6), dc = soft ? .08 : .13, kw = dt * r / Iw; w.b = b;
         const Fq = o => { const a = (o * r - vx) / Math.max(sad, Math.abs(o * r) * .6) / srp, q = Math.hypot(a, b) + 1e-6; Q = q; A = a; return mN * (q < 1 ? 2 - q : (1 - dc * smooth(1, 5, q)) / q); };
         const sg = Math.sign(oP) || Math.sign(vx); om = oP - sg * db; { let lo = om, hi = vx / r; const up = hi > lo; for (let n = 0; n < 11; n++) { const c = (lo + hi) / 2, k = Fq(c); if ((c - om + kw * k * A > 0) === up) hi = c; else lo = c; } om = (lo + hi) / 2; } if (db && om * sg <= 0) om = 0; // fren tekeri ancak lastiği yenerse kilitler
+        if (pk) om = oP + clamp(patW - oP, -120 * dt, 90 * dt);
         const k = Fq(om), a = A, q = Q, vs = om * r - vx, sr = vs / Math.max(sad, Math.abs(om * r) * .6), mE = s.m / Math.max(nOn, 2) * .85, cx = Math.abs(vs) * mE / dt, cy = Math.abs(vy) * mE / dt, Fx = clamp(k * a, -cx, cx), Fy = clamp(-k * b * (hb && !w.f ? .62 : 1), -cy, cy);
         const roll = SURF_ROLL[w.surf] * N * clamp(vx * 2, -1, 1), X = Fx - roll, h = .35; // yatış momentini yumuşat
         this.force(fx * X + sx * Fy, fy * X + sy * Fy, fz * X + sz * Fy, rx - up.x * ry * h * -1, ry * (1 - h * .55), rz);
@@ -127,13 +131,14 @@ export class Vehicle {
       w.w = clamp(om, -400, 400);
     }
     // diferansiyel kilitleri
-    const lk = (a, b, k) => { const m = (a.w + b.w) / 2; a.w = lerp(a.w, m, k); b.w = lerp(b.w, m, k); }; if (s.split < 1 && !hb) lk(wh[2], wh[3], low ? .9 : s.lockR); if (s.split > 0) { lk(wh[0], wh[1], low ? .9 : s.lockF); if (!hb) { const m = (wh[0].w + wh[1].w) / 2, n = (wh[2].w + wh[3].w) / 2, d = (m - n) / 2 * (low ? .8 : s.lockC); wh[0].w -= d; wh[1].w -= d; wh[2].w += d; wh[3].w += d; } }
+    const lk = (a, b, k) => { const m = (a.w + b.w) / 2; a.w = lerp(a.w, m, k); b.w = lerp(b.w, m, k); }; if (s.split < 1 && !hb) lk(wh[2], wh[3], low ? .9 : s.lockR); if (s.split > 0) { lk(wh[0], wh[1], low ? .9 : s.lockF); if (!hb && !pat) { const m = (wh[0].w + wh[1].w) / 2, n = (wh[2].w + wh[3].w) / 2, d = (m - n) / 2 * (low ? .8 : s.lockC); wh[0].w -= d; wh[1].w -= d; wh[2].w += d; wh[3].w += d; } }
     for (const w of wh) w.ang += w.w * dt;
     this.slip = slipMax; this.drift = drift; this.beta = beta;
     // --- hava, denge yardımı, nitro
     const dr = .6 * s.cda * spd; this.f.x -= v.x * dr; this.f.y -= v.y * dr; this.f.z -= v.z * dr; const D = s.df * vf * vf * (nOn ? 1 : 0); this.f.x -= up.x * D; this.f.y -= up.y * D; this.f.z -= up.z * D;
     if (boost) { const B = s.m * 5.5; this.f.x += fw.x * B; this.f.y += fw.y * B; this.f.z += fw.z * B; }
-    if (nOn > 1 && spd > 3) {
+    if (pat && nOn > 2) { const yr = av.x * up.x + av.y * up.y + av.z * up.z, t = clamp(st * 1.5 * this.pg - yr, -1.5, 1.5) * 7 * this.I.y; this.tq.x += up.x * t; this.tq.y += up.y * t; this.tq.z += up.z * t; } // direksiyonla arka savrulur
+    if (nOn > 1 && spd > 3 && !pat) {
       const yr = av.x * up.x + av.y * up.y + av.z * up.z, lY = aw / spd, des = clamp(vf * Math.tan(dS) / (wb + kU * vf * vf), -lY, lY), e = clamp(des - yr, -1.2, 1.2), g = hb ? .25 : e * yr < 0 ? lerp(1.6, 5.5, esp) : lerp(1.8, 4, esp);
       let t = e * g; if (!hb && ab > bL && vf > 5) t += (beta - Math.sign(beta) * bL) * 14 * esp; t *= this.I.y; this.tq.x += up.x * t; this.tq.y += up.y * t; this.tq.z += up.z * t;
       if (hb && spd > 7) { const t2 = st * this.I.y * 1.5; this.tq.x += up.x * t2; this.tq.y += up.y * t2; this.tq.z += up.z * t2; }
