@@ -1,3 +1,4 @@
+import { DIR } from './direksiyon.js';
 /* BAŞLANGIÇ, HEDEFLER, BERBERLER, GİYİM MAĞAZALARI. Ağır parçalar tembel: js/gorunus.js (görünüş panelleri, ilk sahne), js/berber-ciz.js (dükkân modelleri).
 
    KAR.al('hedef') → { siradaki() → hedef ya da null, liste() → [{ id, bolum, ad, odul, n, oran, yazi, tamam }], BOLUM adları, hayal (araba kodu), hayalSec(id), ac() paneli açar }
@@ -76,7 +77,7 @@ export default function (KAR_, C) {
   const ipucu = () => {
     const d = depo(), y = C.yaya()?.on; let a = d.ip; if (a === 1) a = d.ip = 2; if (a === 2 && !y) { d.ip = a = 3; ipX = S('km') * 1000 + KAR._m; KAR.kaydet(); } if (a === 3 && S('km') * 1000 + KAR._m - ipX > 160) { d.ip = a = 4; ipT = 0; KAR.kaydet(); } if (a === 4 && (C.ms()?.on || C.gorev()?.on || isler() > 0 || (ipT += 1) > 150)) { d.ip = 0; KAR.kaydet(); if (K.className.includes('ip')) kapa(); return; } if (C.ms()?.on) return;
     const an = a + (tk() ? 't' : 'k') + (y ? 1 : 0); if (kt > 0 && K.dataset.ip === an) return; K.dataset.ip = an;
-    if (a === 2) kart('ip', 'Anahtar sende', 'Arabana bin', tk() ? 'Yanına git, <kbd>Bin</kbd> düğmesine bas' : 'Yanına git, <kbd>F</kbd> ile bin', '', null, 9999); else if (a === 3) kart('ip', 'Yola çık', 'Biraz dolaş', tk() ? 'Solda parmağını kaydırarak dön, sağda gaz ve fren' : '<kbd>W</kbd><kbd>S</kbd> gaz ve fren, <kbd>A</kbd><kbd>D</kbd> dön, <kbd>M</kbd> harita', '', null, 9999);
+    if (a === 2) kart('ip', 'Anahtar sende', 'Arabana bin', tk() ? 'Yanına git, <kbd>Bin</kbd> düğmesine bas' : 'Yanına git, <kbd>F</kbd> ile bin', '', null, 9999); else if (a === 3) kart('ip', 'Yola çık', 'Biraz dolaş', tk() ? DIR.yazi() : '<kbd>W</kbd><kbd>S</kbd> gaz ve fren, <kbd>A</kbd><kbd>D</kbd> dön, <kbd>M</kbd> harita', '', null, 9999);
     else if (a === 4) kart('ip', 'Para kazanma zamanı', 'İlk işin: taksi', tk() ? 'Yolcuyu al, götür, parayı kazan' : '<kbd>Enter</kbd> ile başla. Yolcuyu al, götür, parayı kazan', '', null, 9999, tk() ? ['Taksiye başla', isiAc] : null);
   };
   KAR.kanca('tus', k => { if (k === 'Enter' && oyna() && depo().ip === 4 && kt > 0 && !C.race.on && !C.ms()?.on && $('res').hidden) { snd.click(); isiAc(); return true; } return false; });

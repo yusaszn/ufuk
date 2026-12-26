@@ -30,7 +30,7 @@ export const var_ = id => typeof id === 'string' && Object.hasOwn(SPECS, id) && 
 export const teslimat = id => on(fiyat(id) * 1.02), satis = id => on(fiyat(id) * .6), satilik = () => Object.keys(ARABA).filter(var_).sort((a, b) => ARABA[a] - ARABA[b]);
 // ---------- modifiye: [araba fiyatının payı, en az ₺] ----------
 const MOD = { // modifiye.js: cam, süspansiyon, tekerlek, boya türü
-  cy: [.012, 600], co: [.006, 400], cr: [.006, 400], hf: [.02, 900], hr: [.02, 900], sr: [.008, 500], am: [.008, 500], kf: [.006, 500], kr: [.006, 500], jt: [.03, 1200], jr: [.008, 500], jb: [.02, 900], iz: [.008, 500], ka: [.006, 500], by: [.03, 1500],
+  hav: [.035, 2600], cy: [.012, 600], co: [.006, 400], cr: [.006, 400], hf: [.02, 900], hr: [.02, 900], sr: [.008, 500], am: [.008, 500], kf: [.006, 500], kr: [.006, 500], jt: [.03, 1200], jr: [.008, 500], jb: [.02, 900], iz: [.008, 500], ka: [.006, 500], by: [.03, 1500],
   // parca.js: dış parçalar, süs, ışık
   'par.rz': [.022, 900], 'par.ms': [.01, 500], 'par.od': [.014, 700], 'par.mr': [.014, 700], 'par.df': [.014, 700], 'par.cm': [.03, 1500], 'par.kp': [.026, 1200], 'par.tv': [.012, 700], 'par.pb': [.01, 600], 'par.ib': [.01, 700], 'par.gn': [.006, 500], 'par.eg': [.01, 600],
   'par.sr': [.006, 400], 'par.sc': [0, 0], 'par.no': [.004, 400], 'par.yz': [.003, 400], 'par.yr': [0, 0], 'par.fr': [.008, 600], 'par.fs': [.006, 500], 'par.nr': [.012, 900], 'par.np': [0, 0], 'par.nm': [.004, 400],
