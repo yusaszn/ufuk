@@ -105,7 +105,7 @@ export class Isima {
     vertexShader: `attribute vec4 k;attribute vec2 q;varying vec2 vQ;varying vec2 vK;void main(){vQ=q;vK=k.xy;vec4 v;if(k.x<.5||k.x>2.5)v=modelViewMatrix*vec4(position,1.)+vec4(q*k.z,.1,0.);else if(k.x<1.5)v=modelViewMatrix*vec4(position,1.);else{vec3 w=(modelMatrix*vec4(position,1.)).xyz,d=normalize(vec3(cameraPosition.x-w.x,0.,cameraPosition.z-w.z));w+=vec3(d.z,0.,-d.x)*q.x*k.z+vec3(0.,(q.y*.5+.5)*k.w,0.)+d*.05;v=viewMatrix*vec4(w,1.);}gl_Position=projectionMatrix*v;}`,
     fragmentShader: `varying vec2 vQ;varying vec2 vK;uniform float uTime,uNight;uniform sampler2D uNoise;void main(){float r=length(vQ),t=uTime+vK.y*17.;vec3 c;float a;
 if(vK.x<.5){a=pow(max(1.-r,0.),2.6)*uNight*.55;c=vec3(1.,.62,.27);}
-else if(vK.x<1.5){a=pow(max(1.-r,0.),1.7)*uNight*(.13+.012*sin(t*9.)+.01*sin(t*23.));c=vec3(1.,.55,.22);}
+else if(vK.x<1.5){a=pow(max(1.-r,0.),1.7)*uNight*(.1+.01*sin(t*9.)+.008*sin(t*23.));c=vec3(1.,.6,.3);}
 else if(vK.x<2.5){float y=vQ.y*.5+.5,n=texture2D(uNoise,vec2(vQ.x*.13+vK.y,y*.16-t*.23)).r,m=texture2D(uNoise,vec2(vQ.x*.3-vK.y,y*.3-t*.47)).r,x=vQ.x+(n-.5)*1.3*y+(m-.5)*.7*y;float w=mix(.62,.05,pow(y,.75))*(.75+.5*n);a=smoothstep(w,w*.25,abs(x))*smoothstep(0.,.09,y)*smoothstep(1.,.45,y+(m-.5)*.6);c=mix(vec3(3.2,1.5,.34),vec3(2.2,.42,.05),smoothstep(.1,.75,y+abs(x)*.7));a*=.62;}
 else{a=pow(max(1.-r,0.),2.2)*(.05+uNight*.42)*(1.+.14*sin(t*11.)+.1*sin(t*27.));c=vec3(1.,.42,.13);}
 gl_FragColor=vec4(c*a,1.);}` })); this.m.frustumCulled = false; this.m.renderOrder = 6; this.m.visible = false; }
@@ -113,7 +113,7 @@ gl_FragColor=vec4(c*a,1.);}` })); this.m.frustumCulled = false; this.m.renderOrd
   kur(L, zem) {
     const P = [], K = [], Q = [], I = []; if (L.length) this.m.position.set(L[0].x, L[0].y, L[0].z); const O = this.m.position; L.forEach((o, n) => {
       const f = o.id === 'ates', ph = n * .37 % 1, kare = (y, k, w, h) => { const b = P.length / 3; for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(o.x - O.x, o.y - O.y + y, o.z - O.z); K.push(k, ph, w, h); Q.push(a, c); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }; kare(f ? .3 : .125, f ? 3 : 0, f ? 1.5 : .42, 0); if (f) { kare(.05, 2, .27, .72); }
-      const b = P.length / 3, R = f ? 4.6 : 2.7; for (let j = 0; j < 4; j++) for (let i = 0; i <= 16; i++) { const a = i / 16 * TAU, r = j / 3 * R, X = o.x + sin(a) * r, Z = o.z + cos(a) * r, y = min(zem(X, Z), o.y + .9); P.push(X - O.x, y - O.y + .045, Z - O.z); K.push(1, ph, 0, 0); Q.push(sin(a) * j / 3, cos(a) * j / 3); if (j < 3 && i < 16) { const s = b + j * 17 + i; I.push(s, s + 17, s + 1, s + 1, s + 17, s + 18); } }
+      const b = P.length / 3, R = f ? 6.2 : 3.2; for (let j = 0; j < 4; j++) for (let i = 0; i <= 16; i++) { const a = i / 16 * TAU, r = j / 3 * R, X = o.x + sin(a) * r, Z = o.z + cos(a) * r, y = min(zem(X, Z), o.y + .9); P.push(X - O.x, y - O.y + .045, Z - O.z); K.push(1, ph, 0, 0); Q.push(sin(a) * j / 3, cos(a) * j / 3); if (j < 3 && i < 16) { const s = b + j * 17 + i; I.push(s, s + 17, s + 1, s + 1, s + 17, s + 18); } }
     }); this.m.visible = L.length > 0; if (!L.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('k', new THREE.Float32BufferAttribute(K, 4)); g.setAttribute('q', new THREE.Float32BufferAttribute(Q, 2)); g.setIndex(I); this.m.geometry.dispose(); this.m.geometry = g;
   }
 }

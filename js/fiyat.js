@@ -14,7 +14,7 @@
    Market ve hastane
      MARKETF.cips ... MARKETF.cakmak   market fiyatları      HASTANE   bayılınca muayene ücreti (en çok)
    Kazanç (kariyer.js ve görev motoru kullanır)
-     isCarpan(is, seviye), yukCarpan(seviye, kendiTiri), yarisOdul(km, tur, sira), beceriOdul(puan), radarOdul(yildiz), PANO
+     isCarpan(is, seviye, harita), yukCarpan(seviye, kendiTiri), yarisOdul(km, tur, sira), beceriOdul(puan), radarOdul(yildiz), PANO
    Yazı
      tl(1250) → '1.250 ₺'   on(1234) → 1230 */
 import { SPECS } from './physics.js';
@@ -59,7 +59,8 @@ export const POLIGON = { esik: [150, 300, 450], odul: [150, 300, 500], en: 1500,
 // Çarpan = başlangıç hedefi (45.000 ₺/saat) / görevin kendi sayılarıyla saatlik kazancı; seviye eğrisi ustalarda 180.000 ve üstüne çıkarır.
 const IS = { taksi: [16.2, .95], polis: [9, .95], ambulans: [8, .88], itfaiye: [7.6, .85], kurye: [10.3, 1.05] }, SEVK = [1, 1.15, 1.35, 1.6, 1.9, 2.2, 2.6, 3, 3.5, 4], YUK = 7.1;
 const sevk = s => SEVK[min(SEVK.length, max(1, s | 0)) - 1];
-export const isCarpan = (is, sev) => { const [k, us] = IS[is] || [6, 1]; return k * sevk(sev) ** us; }, yukCarpan = (sev, kendi) => YUK * sevk(sev) ** .6 * (kendi ? 1 : .6); // yükte seviye zaten daha uzun, daha iyi işler açar
+const ADA = { taksi: .7, kurye: .61, ambulans: .62 }; // adada duraklar yakın, iş çabuk biter
+export const isCarpan = (is, sev, harita) => { const [k, us] = IS[is] || [6, 1]; return k * sevk(sev) ** us * (harita === 'ada' ? ADA[is] || 1 : 1); }, yukCarpan = (sev, kendi) => YUK * sevk(sev) ** .6 * (kendi ? 1 : .6); // yükte seviye zaten daha uzun, daha iyi işler açar
 // yarış: km başına; tur 'race' ise sıra 1..6, 'time' ise derece 0 altın .. 3 bitti
 export const yarisOdul = (km, tur, sira) => on(max(100, 380 * km * (tur === 'time' ? [1.4, 1, .7, .4][sira] ?? .4 : [1, .7, .5, .35, .25, .2][sira - 1] ?? .2)));
 // yaris.js: km, tur ('race' sıra 1..6, 'time' derece 0..3), zorluk 0..2, bugün kaçıncı kez (0'dan)

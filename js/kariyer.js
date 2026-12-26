@@ -148,7 +148,7 @@ export const KAR = {
   renk(id, c) { if (!RENK.test(c)) return false; SV.col[id] = c; if (SV.car === id && this.C) { this.C.view().setColor(c); this.C.setTrl(); } this.kaydet(); return true; },
   far(i) { if (!this.C?.LED[i]) return false; SV.led = i; this.C.view().setLed(this.C.LED[i][1]); this.kaydet(); return true; }, plaka(t) { SV.plate = cleanPlate(t); this.C?.view().setPlate(SV.plate); this.kaydet(); return SV.plate; }, yika() { this.C.yika(); this.say('yikama'); },
   // ---------- kazanç: görev, yarış, beceri ----------
-  isCarpan, yukCarpan(sev) { return yukCarpan(sev, this.var('tir')); },
+  isCarpan(is, sev) { return isCarpan(is, sev, this.C?.MAP); }, yukCarpan(sev) { return yukCarpan(sev, this.var('tir')); },
   isBitti(id, n, sev) { this.say('is'); this.say('is.' + id); yay('is', { id, n, sev }); },
   yarisBitti(ev, sira, rekor, ag, od) { const tur = ev.type, n = od ?? yarisOdul(ev.P.n * ev.P.step / 1000, tur, sira); this.kazan(n, 'Yarış'); this.say('yaris'); if (tur === 'time' ? sira === 0 : sira === 1 && !ag) this.say('birinci'); yay('yaris', { ev: ev.id, tur, sira, rekor: !!rekor, n }); return ', +' + tl(n); },
   beceri(puan) { const t = Date.now(); this._b = this._b.filter(q => t - q[0] < 6e4); const n = onluk(min(beceriOdul(puan), BECERI_DK - this._b.reduce((a, q) => a + q[1], 0))); if (n >= 10) { this._b.push([t, n]); this.kazan(n, 'Sürüş becerisi'); } },
