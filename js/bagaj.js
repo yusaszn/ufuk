@@ -220,14 +220,14 @@ function* tekne(Z, B, D) {
   tekneEk(A, Z, B, klasik); yield;
   // gölgelik ve lamba payı köşelere işlenir: ağzın gökyüzüne açık payı kadar aydınlık
   const L = Z.lamba || [0, 1, -2], n = A.p.length / 3; for (let i = 0; i < n; i++) { const x = A.p[i * 3], y = A.p[i * 3 + 1], z = A.p[i * 3 + 2]; let nx = A.n[i * 3], ny = A.n[i * 3 + 1], nz = A.n[i * 3 + 2]; if (A.i[i * 3] < 0) { let F = 0; for (const q of Pn) { const dx = q.p[0] - x, dy = q.p[1] - y, dz = q.p[2] - z, d2 = dx * dx + dy * dy + dz * dz + .004, d = sqrt(d2), c1 = abs(nx * dx + ny * dy + nz * dz) / d, c2 = max(0, -(q.e[0] * dx + q.e[1] * dy + q.e[2] * dz)) / d; F += al * (c1 * .75 + .25) * c2 / (PI * d2 + al); } A.i[i * 3] = clamp(.1 + F * 1.15, .1, 1); }
-    if (A.i[i * 3 + 1] < 0) { const dx = L[0] - x, dy = L[1] - y, dz = L[2] - z, d2 = dx * dx + dy * dy + dz * dz + .03, c = abs(nx * dx + ny * dy + nz * dz) / sqrt(d2); A.i[i * 3 + 1] = min(1.4, (c * .85 + .15) * .3 / d2); } if (i % 1200 === 1199) yield; }
+    if (A.i[i * 3 + 1] < 0) { const dx = L[0] - x, dy = L[1] - y, dz = L[2] - z, d2 = dx * dx + dy * dy + dz * dz + .03, c = abs(nx * dx + ny * dy + nz * dz) / sqrt(d2); A.i[i * 3 + 1] = min(1.4, (c * .85 + .15) * .42 / d2); } if (i % 1200 === 1199) yield; }
   Z.tekne = A.geo(); Z.yerler = yerler(B, Z);
 }
 // kilit karşılığı, lamba, ambulans ve itfaiye dolabı
 function tekneEk(A, Z, B, klasik) {
   const ic = B.ic, P = ic.P, q = Z.K[0], k = B.K[0], zA = P[0][0], zO = P[P.length - 1][0], lam = (x, y, z, w = .036, d = .015, l = 2.2) => { Z.lamba = [x, y - .03, z]; A.kutu(x - w - .009, y - .016, z - d - .005, x + w + .009, y + .002, z + d + .005, 'plastik'); A.kutu(x - w, y - .021, z - d, x + w, y - .014, z + d, 'cam', { a: 1, l }); };
   if (q.R && k.tur === 'yukari' && k.arka) { const L = q.R[q.R.length - 1], o = L[L.length >> 1].p; A.boru([[-.02, o[1] - .03, o[2] + .05], [-.02, o[1] + .022, o[2] + .05], [.02, o[1] + .022, o[2] + .05], [.02, o[1] - .03, o[2] + .05]], .005, 'metal', 6); }
-  if (k.ust && ic.tavan !== 0) { const z = (k.on ? max(...k.on.map(e => e[1])) : k.ust[0][0]) + .05; lam(0, Z.yT(z), z); } else if (ic.tum) lam(0, ic.tum, zA + .16); else if (!ic.tav) Z.lamba = [0, ic.y + .6, zO];
+  if (k.ust && ic.tavan !== 0) { const z = (k.on ? max(...k.on.map(e => e[1])) : k.ust[0][0]) + .05; lam(0, Z.yT(z), z); } else if (ic.tum) { lam(0, ic.tum, zA + .16); Z.lamba = [0, lerp(ic.y, ic.tum, .62), lerp(zA, zO, .45)]; } else if (!ic.tav) Z.lamba = [0, ic.y + .6, zO];
   if (klasik) for (let i = -4; i <= 4; i++) { const x = i * .1; A.kutu(x - .01, ic.y, zA + .04, x + .01, ic.y + .004, zO - .02, 'kaucuk'); } // lastik paspasın nervürleri
   if (ic.kemer) { const [a, b, x, y] = ic.kemer; for (const s of [-1, 1]) A.kutu(min(s * x, s * P[0][1]), ic.y, a, max(s * x, s * P[0][1]), y, b, ic.duvar || 'kece'); }
   if (ic.tav && ic.stil !== 'amb') lam(0, ic.tav, lerp(zA, zO, .3), min(.3, P[0][1] * .6), .012);
@@ -299,7 +299,7 @@ export const BAGAJ = {
   ac(v) { const T = this._ben; v = !!v; if (!T?.b.var || !!T.hd === v) return false; if (v && (this.C.race.on || this.C.P.speed > 1.2)) return false; T.hd = v ? 1 : 0; this._haber(v, null); return true; },
   // yaya, kendi arabamın bagajının önünde mi
   yanimda(b = this.ben, pay = 0) { const y = this.C?.yaya(); if (!b || !y?.on || y.is) return false; const D = b._d ||= new Duzen(BAG[b.id]), B = BAG[b.id], v = this._v ||= new V3(); v.set(y.pos.x, y.pos.y, y.pos.z); b.V.b.updateWorldMatrix(true, false); b.V.b.worldToLocal(v); D.icine(v); const z = B.arkaZ ?? -b.V.M.B.L / 2; return abs(v.y) < 1.3 && abs(v.x) < (B.nw || .85) + pay && v.z < z + .12 && v.z > z - 1.15 - pay; },
-  get tus() { if (!this.yanimda() || this.engel?.() || this.C.P.speed > 1.2) return null; const a = this.acik; return [a ? 'Bagajı kapat' : 'Bagajı aç', this.C.touch() ? 'Dokun.' : 'E tuşu', a ? 1 : 0]; },
+  get tus() { if (!this.yanimda() || this.engel?.() || this.C.P.speed > 1.2) return null; const a = this.acik; return [a ? 'Bagajı kapat' : 'Bagajı aç', this.C.touch() ? 'Dokun' : 'E tuşu', a ? 1 : 0]; },
   bas() { if (!this.tus) return false; return this.ac(!this.acik); },
   koltuktan() { const C = this.C, y = C.yaya(); if (C.mode() !== 'play' || C.race.on || !this.ben) return false; if (y?.on) { if (!this.yanimda(undefined, .8)) return false; } else if (C.P.speed > 1.2) { C.toast('Bagaj için önce dur'); return true; } return this.ac(!this.acik); },
   _ses(T, kapan) { const C = this.C, S = C.snd, o = C.yaya()?.on ? C.yaya().pos : C.P.pos, c = T.id === null ? C.P.pos : T.V.g.position, u = Math.hypot(o.x - c.x, o.z - c.z), v = 1 / (1 + u / 5); if (u > 45 || !S?.tone) return; if (kapan) { S.hit?.(2.6 * v); S.tone(92, 58, .13, .16 * v, 'triangle'); S.hiss(.05, .05 * v, 2600, .02); } else { S.tone(520, 300, .035, .05 * v, 'square'); S.hiss(.03, .06 * v, 3200); S.hiss(.55, .022 * v, 900, .06); } },

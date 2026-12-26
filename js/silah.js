@@ -49,7 +49,7 @@ export const SILAH = {
 function motor() { return bek ||= import('./silah-is.js').then(q => M = new q.Motor(SILAH, KAR, C)).catch(e => { console.warn('silah dosyası', e?.message); setTimeout(() => bek = null, 4000); return null; }); }
 const hata = {}; let dk = 0;
 export default function (kar, c) {
-  KAR = kar; C = c; KAR.depo('silah', temiz);
+  KAR = kar; C = c; KAR.depo('silah', temiz); KAR.koy('silah', SILAH); // telefon açılınca silah iner, can.js ayarı buradan okur
   // her karede: motor yoksa ucuz bir bakış, varsa kendi işi
   KAR.kanca('kare', dt => { if (M) { M.kare(dt); return; } if ((dk -= dt) > 0) return; dk = .6; if (C.yaya()?.on && (SILAH.benim.length || SILAH.acik)) { motor(); return; } for (const p of C.net.peers.values()) if (p.sl?.[0] > 0 && p.y) { motor(); return; } });
   KAR.kanca('tus', (k, e) => {
