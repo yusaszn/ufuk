@@ -54,7 +54,7 @@ export function dogrula(h) {
   if (Array.isArray(h.h)) for (const q of h.h.slice(0, KALAN)) if (Array.isArray(q) && Number.isFinite(q[1]) && typeof q[2] === 'string') k.h.push([floor(sayi(q[0], 0, 1e11)), round(clamp(q[1], -EN, EN)), q[2].slice(0, 40)]);
   for (const s of Object.keys(nes(h.c)).slice(0, 200)) if (/^[a-z0-9.]{1,20}$/i.test(s)) k.c[s] = sayi(h.c[s], 0, EN);
   if (h.eski && typeof h.eski === 'object') { const e = nes(h.eski); k.eski = { mod: sozlukler(e.mod, kisa(40)), par: sozlukler(e.par, kisa(80)), ses: sozlukler(e.ses, kisa(20)), col: sozlukler(e.col, renkli), led: floor(sayi(e.led, 0, 3)) }; }
-  for (const s of Object.keys(nes(h.x)).slice(0, 20)) if (AD.test(s) && h.x[s] && typeof h.x[s] === 'object') try { if (JSON.stringify(h.x[s]).length < 20000) k.x[s] = h.x[s]; } catch { } return k;
+  for (const s of Object.keys(nes(h.x)).slice(0, 60)) if (AD.test(s) && h.x[s] && typeof h.x[s] === 'object') try { if (JSON.stringify(h.x[s]).length < 20000) k.x[s] = h.x[s]; } catch { } return k;
 }
 // kaydın geri kalanı (renk, modifiye, rekor): yalnız doğru türdeki değerler kalır
 function temizle(S, D) {
@@ -68,7 +68,7 @@ const adTemiz = s => String(s ?? '').replace(/[<>\u0000-\u001f]/g, '').slice(0, 
 // başka yerden gelen kayıt (ilerleme kodu, öbür sekme): yalnız taşınan alanlar, temizlenmiş
 const suz = (h, D) => { const v = JSON.parse(JSON.stringify(D)); for (const k of TASI) if (typeof h[k] === typeof v[k] && h[k] !== null) v[k] = h[k]; v.kar = dogrula(v.kar); temizle(v, D); return v; };
 // ---------- ek dosyalar ----------
-const MODUL = ['hesap', 'ev', 'esya', 'baslangic', 'telefon', 'galeri', 'modifiyeci', 'can', 'market', 'silah', 'silahci', 'yaris', 'petyik', 'davet', 'yarislobi', 'davet-harita', 'yumruk', 'heli', 'cete', 'ortakgorev', 'yonetici'], YUKLU = [];
+const MODUL = ['isyeri', 'hesap', 'ev', 'esya', 'baslangic', 'telefon', 'galeri', 'modifiyeci', 'can', 'market', 'silah', 'silahci', 'yaris', 'petyik', 'davet', 'yarislobi', 'davet-harita', 'yumruk', 'heli', 'cete', 'ortakgorev', 'yonetici'], YUKLU = [];
 export const TASI = ['kar', 'yuk', 'mes', 'xp', 'boards', 'best', 'rad', 'col', 'mod', 'par', 'ses', 'gor', 'plate', 'nick', 'led', 'kir', 'trl', 'seen'];
 let SV = null, D0 = null, K = dogrula(null), kuyruk = null; const DOG = new Map(), DIN = new Map(), KAN = { kare: [], tus: [], girdi: [], kamera: [], saat: [] }, PAN = new Map(), KOY = new Map();
 const yay = (ne, e) => { if (kuyruk) { kuyruk.push([ne, e]); return; } for (const f of [...DIN.get(ne) || []]) try { f(e); } catch (x) { console.error('kariyer olayı ' + ne, x); } };

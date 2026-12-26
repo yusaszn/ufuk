@@ -60,7 +60,7 @@ export default K => {
   const ayir = (x, z, hx, hz, a) => W.addBox(x, z, hx, hz, a, -60, -50, { off: 1 }); // yer altında: kimseye çarpmaz, sokak eşyası oraya konmaz
   for (const [x, z, a, w] of LOT) { ayir(x, z, w / 2, 8.6, a); ayir(x + 11 * sin(a), z + 11 * cos(a), 4, 2.8, a); } for (const [a, b, , , u, v] of EN) ayir(a - u * 1.2, b - v * 1.2, 2.1, 2.6, Ld(u, v));
   // ---------- yol kenarı: palmiye sırası, çit, çiçek ----------
-  const yan_ = (s, o) => { const p = ari(Y, s); return [p.x + p.dz * o, p.z - p.dx * o, p]; }, yolBos = (x, z, p) => !dolu(x, z, p) && W.roadDist(x, z) > 1.8 && !LOT.some(([a, b, r, w]) => icde({ x: a, z: b, c: cos(r), s: sin(r), hx: w / 2 + 2, hz: 14 }, x, z, p)) && !EN.some(q => hyp(q[0] - x, q[1] - z) < 2.6 + p) && hyp(x + 2293, z - 4024) > 7 + p && hyp(x + 2462, z - 4010) > 8 + p && hyp(x + 629, z - 3698) > 8 + p;
+  const yan_ = (s, o) => { const p = ari(Y, s); return [p.x + p.dz * o, p.z - p.dx * o, p]; }, dukkanYok = (x, z, p) => !W.isAlani || ![[0, 0], [p, 0], [-p, 0], [0, p], [0, -p]].some(q => W.isAlani(x + q[0], z + q[1])), yolBos = (x, z, p) => !dolu(x, z, p) && dukkanYok(x, z, p) && W.roadDist(x, z) > 1.8 && !LOT.some(([a, b, r, w]) => icde({ x: a, z: b, c: cos(r), s: sin(r), hx: w / 2 + 2, hz: 14 }, x, z, p)) && !EN.some(q => hyp(q[0] - x, q[1] - z) < 2.6 + p) && hyp(x + 2293, z - 4024) > 7 + p && hyp(x + 2462, z - 4010) > 8 + p && hyp(x + 629, z - 3698) > 8 + p;
   const CIT = []; for (let s = 26; s < Y[Y.length - 1].s - 14; s += 13) CIT.push(s);
   for (const s of CIT) { const [x, z, p] = yan_(s, 9.4); if (!dolu(x, z, 0)) el(x, z, Ld(-p.dz, p.dx), 6.6, 5); }
   // ağaçlar oyunun kendi ağaç çizimine eklenir (ek çizim yok): [x, z, tür, boy]

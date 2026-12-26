@@ -55,6 +55,17 @@ export const ESYA = { sandalye: 400, masa: 700, semsiye: 900, hasir: 300, buzluk
 // ---------- atış poligonu (js/silahci.js): tur puanı eşikleri, ödülleri, 'sure' saniyede verilecek en çok para ----------
 export const HELI_F = { al: 1750000, kira: 2000, sure: 300, cagir: 750 }; // helikopter: satın alma, kiralama (sure saniye), yanına çağırma
 export const POLIGON = { esik: [150, 300, 450], odul: [150, 300, 500], en: 1500, sure: 600 };
+// ---------- satın alınan dükkânlar (js/isyeri.js) ----------
+// Oran sabit: 1 ₺ mal = 5 ₺ satış (20.000 → 100.000). boy: raf kaç ₺ mal alır, dolu raf kaç dakikada biter (dk), f taban fiyat. semt: [fiyat, satış hızı] çarpanı
+// Dakikada net kazanç (seviye 1, reklamsız): küçük 40.000/70 = 571, orta 80.000/85 = 941, büyük 160.000/100 = 1.600 ₺. Karşılaştırma: işler başta 750, ortada 1.500, ustada 3.300 ₺/dk; dükkân ayrıca mal getirmeyi ister (yolda ~7 dk)
+// Kendini ödeme (mal hiç bitmezse): küçük ~2 saat, orta ~5, büyük ~9. Çalışan seviyesi 2..5: rafın 1,5 / 2,5 / 4 / 6 katı fiyat, 2 ile 5 saatte döner. Reklam: getirdiği ek kazancın 2,3 ile 3,8'de biri
+export const ISYERI = {
+  kat: 5, boy: [{ ad: 'Küçük', raf: 10000, dk: 70, f: 75000 }, { ad: 'Orta', raf: 20000, dk: 85, f: 280000 }, { ad: 'Büyük', raf: 40000, dk: 100, f: 850000 }],
+  semt: { Fethiye: [1.3, 1.15], Belsa: [1.25, 1.15], Çarşı: [1.1, 1.1], 'Yahya Kaptan': [1.1, 1.1], Başiskele: [1.1, 1.05], Yeniköy: [.9, 1], Seymen: [.85, 1], Kullar: [.85, 1] },
+  ilk: .25, sat: .6, kapali: 1 / 3, saat: 8, // ilk: dükkânla gelen mal (rafın payı), kapali: oyun kapalıyken hız, saat: en çok kaç saat sayılır
+  sv: [1, 1.25, 1.5, 1.8, 2.2], svF: [0, 1.5, 2.5, 4, 6], iki: .35, ikiF: 3, ikiSv: .4, enKat: 4, // personel: seviye hızı, seviye fiyatı (raf katı); ikinci çalışanın payı, işe alma fiyatı, seviye fiyat payı
+  reklam: [[15, 1.5, .15, 'Kısa tanıtım'], [30, 2, .5, 'Öne çıkan gönderi'], [60, 2.5, 1.4, 'Bütün şehre reklam']], reklamEn: 240, // [dakika, hız, fiyat (raf katı), ad]; en çok toplam dakika
+  yuk: { van: 40000, tir: 40000, ran: 20000, suv: 20000, kale: 20000, jip: 20000, ank: 20000, avc: 15000, tsw: 15000 }, yukD: 10000 }; // arabanın taşıdığı mal, ₺; yazmayanlar yukD
 // ---------- kazanç ----------
 // Görev dosyaları kendi küçük sayılarıyla hesaplar (taksi metresi gibi), motor hepsini tek çarpanla büyütür: [çarpan, seviye üssü] (üst seviyede işler kendiliğinden de büyüdüğü için).
 // Çarpan = başlangıç hedefi (45.000 ₺/saat) / görevin kendi sayılarıyla saatlik kazancı; seviye eğrisi ustalarda 180.000 ve üstüne çıkarır.

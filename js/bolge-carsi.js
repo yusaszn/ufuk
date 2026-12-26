@@ -3,6 +3,7 @@
 // 2) yaya sokaklarına bakan zemin katlar dükkân olur: vitrin (içi derinlikli), tabela, tente, asma tabela, önündeki eşya. Dükkânın türü o noktadaki gerçek türdür (POI: x, z, tür), adlar uydurmadır
 // 3) çınar halkaları, tezgâhlar, motosikletler, bisikletlikler, güvercinler
 // izmit-bina.js kancaları: W.carsi.yak (yaya sokağına bakan cephe), W.carsi.vit (kurulan dükkân cephesi). Hepsi yaklaşınca, karede en çok ~2 ms çalışarak kurulur.
+import { isyeriKes } from './isyeri-yer.js';
 import { THREE, std, rep } from './gfx.js';
 import { rng, clamp } from './util.js';
 import { CINAR, BANK, LAMBA } from './sehir-cadde.js';
@@ -120,8 +121,8 @@ diffuseColor.rgb=c;`);
   // aynı ad yan yana gelmesin: en uzakta kullanılmış olan seçilir
   const ad = (L, h, x, z, KL) => { let b = 0, bd = -1; for (let i = 0; i < L.length; i++) { const s = L[(h + i) % L.length]; let d = 90; for (const u of KL) if (u[0] === s) d = Math.min(d, Math.hypot(u[1] - x, u[2] - z)); if (d > bd) { bd = d; b = s; } } KL.push([b, x, z]); return b; };
   function* dukkanlar(m) {
-    const al = new Set(), KL = []; for (const r of [...m.values()].sort((a, b) => a.i - b.i || a.k - b.k)) { if (W.B[r.i].gone) continue; const ns = Math.max(1, Math.round(r.L / 4.4)), w = r.L / ns, tx = r.nz, tz = -r.nx, yaw = Math.atan2(r.nx, r.nz);
-      for (let j = 0; j < ns; j++) { const lx = r.ax + (r.bx - r.ax) * j / ns, lz = r.az + (r.bz - r.az) * j / ns, mx = lx + tx * w / 2, mz = lz + tz * w / 2; let kap = 0; for (const u of [.12, .5, .88]) if (binada(lx + tx * w * u + r.nx * .7, lz + tz * w * u + r.nz * .7)) kap++; if (kap > 1) continue; const dar = binada(mx + r.nx * 1.9, mz + r.nz * 1.9) || kap;
+    const al = new Set(), KL = []; for (const r of [...m.values()].sort((a, b) => a.i - b.i || a.k - b.k)) { if (W.B[r.i].gone) continue; const ns = Math.max(1, Math.round(r.L / 4.4)), w = r.L / ns, tx = r.nz, tz = -r.nx, yaw = Math.atan2(r.nx, r.nz), kes = isyeriKes(r.ax, r.az, r.bx, r.bz, r.nx, r.nz);
+      for (let j = 0; j < ns; j++) { if (kes && w * (j + .5) > kes.s0 && w * (j + .5) < kes.s1) continue; const lx = r.ax + (r.bx - r.ax) * j / ns, lz = r.az + (r.bz - r.az) * j / ns, mx = lx + tx * w / 2, mz = lz + tz * w / 2; let kap = 0; for (const u of [.12, .5, .88]) if (binada(lx + tx * w * u + r.nx * .7, lz + tz * w * u + r.nz * .7)) kap++; if (kap > 1) continue; const dar = binada(mx + r.nx * 1.9, mz + r.nz * 1.9) || kap;
         const h = HS(r.i * 31 + j, r.k + 7), h2 = HS(r.i * 17 + r.k, j + 91), p = poi(mx, mz, 7.5, al) || poi(mx, mz, 5); if (p) al.add(p); else if (h > .985) continue; const t = p ? p[2] : mz > -1494 && mz < -1449 && Math.abs(mx + 849.9 - (mz + 1471) * .284) < 3.4 ? 10 : DAG[h2 * DAG.length | 0], L = TT[t], si = ad(L, h * 1e4 | 0, mx, mz, KL), f0 = cer(lx, 0, lz, yaw), f = (a, b, d) => f0(a, b, d), yg = Math.min(cy(mx + r.nx * .9, mz + r.nz * .9), r.y0 + .3), in1 = r.y0 - yg > .28 ? Math.min(r.y0 - yg - .14, 2.3) : 0, /* yokuşta vitrin sokak kotuna iner */ y0 = r.y0 - in1, mr = r.gh - .02 + in1, kd = Math.max(0, y0 - yg), F = ONK[(h * 733 | 0) % 8], T = [[0, 0, w - .06, 0], [w - .06, 0, w - .06, 0], [w - .06, mr, w - .06, 0], [0, mr, w - .06, 0]], x0 = .03, x1 = w - .03, O = .17;
         // ön yüz + yan kapaklar
         dort(f(x0, y0, O), f(x1, y0, O), f(x1, y0 + mr, O), f(x0, y0 + mr, O), F, [2, t, h2 * 255 | 0], T); dort(f(x0, y0, .01), f(x0, y0, O), f(x0, y0 + mr, O), f(x0, y0 + mr, .01), F); dort(f(x1, y0, O), f(x1, y0, .01), f(x1, y0 + mr, .01), f(x1, y0 + mr, O), F);
