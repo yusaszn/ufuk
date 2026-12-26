@@ -1,0 +1,108 @@
+// Rüzgâr S: arkadan motorlu 2+2 spor kupe. Yuvarlak far, alçak kaput, yüksek çamurluk, tek yay tavan, geniş arka omuz. Kesit burada yazılır (shape), API: car.js/kit
+const KEY = [-1.42, -.72, .24, .88, .93], E = 2.26, ZN = 56, NR = .05, TR = .05, { abs, PI, sin, cos, max, min, hypot } = Math, sm = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// yumuşak (monoton kübik) tablo: [z, değer]
+export const crv = T => { const n = T.length, m = []; for (let i = 0; i < n; i++) { const a = i ? (T[i][1] - T[i - 1][1]) / (T[i][0] - T[i - 1][0]) : 0, b = i < n - 1 ? (T[i + 1][1] - T[i][1]) / (T[i + 1][0] - T[i][0]) : 0; m[i] = !i ? b : i === n - 1 ? a : a * b <= 0 ? 0 : 2 * a * b / (a + b); } return z => { if (z <= T[0][0]) return T[0][1]; if (z >= T[n - 1][0]) return T[n - 1][1]; let i = 0; while (z > T[i + 1][0]) i++; const h = T[i + 1][0] - T[i][0], t = (z - T[i][0]) / h, a = t * t, b = a * t; return (2 * b - 3 * a + 1) * T[i][1] + (b - 2 * a + t) * h * m[i] + (3 * a - 2 * b) * T[i + 1][1] + (b - a) * h * m[i + 1]; }; };
+const TOP = [[-2.26, .83], [-2.12, .858], [-1.9, .915], [-1.6, 1.0], [-1.2, 1.112], [-.8, 1.208], [-.4, 1.274], [-.06, 1.3], [.1, 1.291], [.24, 1.257], [.88, .932], [.96, .908], [1.25, .85], [1.6, .775], [1.9, .695], [2.08, .625], [2.26, .515]];
+const BEL = [[-2.26, .745], [-2, .79], [-1.6, .85], [-1.2, .905], [-.9, .94], [-.4, .94], [.3, .92], [.6, .9], [.9, .845], [1.25, .772], [1.6, .73], [1.85, .69], [2.02, .635], [2.15, .555], [2.26, .46]];
+const EN = [[-2.26, .765], [-2.12, .84], [-1.95, .892], [-1.7, .92], [-1.2, .926], [-.75, .9], [-.4, .873], [0, .868], [.55, .874], [.9, .892], [1.25, .905], [1.65, .904], [1.9, .886], [2.08, .85], [2.2, .8], [2.26, .755]];
+const ALT = [[-2.26, .25], [-2.05, .205], [-1.75, .155], [-.7, .145], [1.7, .14], [2.05, .145], [2.26, .16]];
+const G = { L: 4.52, zf: 1.25, zr: -1.2, r: .345, tr: .775, rw: .275, zn: ZN, gap: .03, top: TOP, belt: BEL, w: EN, bot: ALT, roof: .56, ws: [.24, .88], rwz: [-1.42, -.72], win: [[-1.1, .05], [-.55, .95], [.2, .95], [.74, .05]],
+  flare: 0, crown: 0, spokes: 5, wheelStyle: 'yil', jant: { k: .76, Rd: .2, face: [0x9a9da2, .85, .3], side: [0x3a3c40, .6, .4], lip: [0xa9adb2, .9, .24], cal: [0xb3161a, .1, .32] }, oto: { side: 0, top: 0, fr: 0, re: 0 },
+  nose: { r: NR, c: .27, blend: 1.3, prof: [[.14, -.1], [.2, -.035], [.3, 0], [.42, 0], [.52, -.03]] }, tail: { r: TR, c: .24, blend: 1.1, prof: [[.24, -.12], [.33, -.045], [.43, -.004], [.55, 0], [.625, -.02], [.64, -.055], [.7, -.075], [.78, -.075], [.84, -.095]] } };
+const T = crv(TOP), SH = crv(BEL), XW = crv(EN), BT = crv(ALT);
+// istasyonları kırıkların (cam dibi, tavan önü, arka cam) tam üstüne oturtan sürekli eşleme; ters: r -> z
+const WARP = (() => {
+  const n = ZN, N = 400, W = [0], R = .375, zs = []; for (let i = 0; i < N; i++) { const z = ((i + .5) / N * 2 - 1) * E, q = E - abs(z); W.push(W[i] + 1 + 1.6 * (Math.exp(-(((abs(z - 1.25) - R * .8) / .22) ** 2)) + Math.exp(-(((abs(z + 1.2) - R * .8) / .22) ** 2))) + 2.2 * Math.exp(-q / .14)); } let j = 0; for (let i = 0; i <= n; i++) { const t = W[N] * i / n; while (j < N - 1 && W[j + 1] < t) j++; zs.push(((j + (t - W[j]) / (W[j + 1] - W[j])) / N * 2 - 1) * E); }
+  const K = [[-E, -E]]; for (const k of KEY) { let b = 1; for (let i = 1; i < n; i++) if (abs(zs[i] - k) < abs(zs[b] - k)) b = i; K.push([zs[b], k]); } K.push([E, E]); const f = (z, p) => { let i = 1; while (i < K.length - 1 && z > K[i][p]) i++; const A = K[i - 1], B = K[i]; return A[1 - p] + (B[1 - p] - A[1 - p]) * (z - A[p]) / (B[p] - A[p]); }; return { r: z => f(z, 0), z: r => f(r, 1) };
+})();
+const XB = crv([[-2.26, .72], [-2, .79], [-1.6, .835], [-1.2, .84], [-.9, .81], [-.5, .79], [0, .785], [.5, .795], [.9, .84], [1.25, .868], [1.7, .866], [2, .835], [2.15, .79], [2.26, .715]]); // omuz
+const XC = crv([[-2.26, .6], [-2, .66], [-1.5, .705], [-1.1, .73], [.9, .735], [1.25, .705], [1.7, .69], [2, .675], [2.26, .62]]), YC = crv([[-2.26, .795], [-2, .835], [-1.6, .905], [-1.2, .975], [-.9, 1.02], [.8, .95], [1, .928], [1.25, .898], [1.5, .866], [1.7, .84], [1.9, .806], [2, .772], [2.08, .728], [2.16, .655], [2.22, .572], [2.26, .495]]); // çamurluk sırtı
+const XR = crv([[-2.26, .47], [-1.5, .475], [-1.1, .505], [-.6, .54], [-.1, .56], [.24, .575], [.88, .665], [1.1, .575], [1.4, .49], [1.7, .45], [2, .42], [2.26, .4]]), DR = crv([[-2.26, .012], [-1.9, .02], [-1.4, .035], [-1, .055], [-.4, .068], [.24, .06], [.88, .025], [1.1, .025], [1.6, .022], [2.26, .012]]); // tavan kenarı ve ortadan düşüklüğü
+const bow = (r, x) => .1 * (1 - (x / .72) ** 2) * sm(.1, .5, r) * sm(1.4, .9, r) - .05 * (1 - (x / .6) ** 2) * sm(-.5, -1.1, r) * sm(-1.9, -1.5, r);
+const TB = [WARP.r, SH, XW, BT, XB, XR, DR, T, XC, YC], ON = new Map(); // istasyon başına tablo değerleri bir kez hesaplanır
+const sira = z => { let a = ON.get(z); if (!a) { const r = WARP.r(z); a = [r]; for (let i = 1; i < 10; i++) a.push(TB[i](r)); if (ON.size > 3000) ON.clear(); ON.set(z, a); } return a; };
+function shape(z, t, p, o) {
+  const L = o.lerp, D = sira(z), r = D[0], sh = D[1]; let x, y;
+  if (t <= 1) { const w = D[2], b = D[3], ym = .6, kap = sm(.86, .5, abs(r - .02)); y = L(b, sh, t); if (y < ym) { const q = (ym - y) / (ym - b); x = w - .055 * q ** 2.4 - kap * (.02 * sm(.1, .45, q) * sm(1, .62, q)); } else { const q = (y - ym) / (sh - ym); x = w - (w - D[4]) * q ** 2.1; } }
+  else {
+    const xb = D[4], xr = D[5], dr = D[6], ye = D[7] - dr, k = sm(-1.32, -1.02, r) * sm(1.0, .84, r), xc = D[8], yc = D[9]; // k: kabin payı
+    if (r > .84) { // ön: omuz yayı, çamurluk sırtı, kaput oluğu; t=2 omuzda kalır ki far üst izdüşüme düşsün
+      const a1 = L(1.45, .5, sm(.95, 1.5, r)), xo = xb - (xb - xc) * (1 - cos(a1)); let hx, hy; if (t <= 2) { const a = (t - 1) * a1; hx = xb - (xb - xc) * (1 - cos(a)); hy = sh + (yc - sh) * sin(a); }
+      else { const u = t - 2; hx = xo * (1 - (u < .6 ? .73 * u : .438 + (u - .6) * 1.405)); hy = hx > xc ? sh + (yc - sh) * Math.sqrt(max(0, 1 - ((hx - xc) / (xb - xc)) ** 2)) : hx > xr ? L(ye, yc, sm(xr, xc, hx)) : ye + dr * (1 - (hx / xr) ** 2); }
+      x = hx; y = hy;
+    } else if (t <= 2) { const u = t - 1; let hx, hy; if (u < .5) { const a = u * PI; hx = xb - (xb - xc) * (1 - cos(a)); hy = sh + (yc - sh) * sin(a); } else { const v = (u - .5) * 2; hx = L(xc, xr, v); hy = L(yc, ye, v * v * (3 - 2 * v)); }
+      x = hx; y = hy; }
+    if (k > 0 || r <= .84) { // kabin: bel basamağı, bombeli yan cam, yuvarlak tavan kenarı
+      let cx, cy; if (t <= 2) { const u = t - 1, xg = xb - .022, q = max(0, (u - .08) / .92); cx = u < .08 ? L(xb, xg, u / .08) : L(xg, xr, q) + .028 * sin(q * PI); cy = u < .08 ? sh + .006 * u / .08 : L(sh + .006, ye, q); } else { const u = t - 2, d = .05 * k + .02; if (u < .22) { const a = u / .22 * PI / 2; cx = xr - d * (1 - cos(a)); cy = ye + dr * .45 * sin(a); } else { const v = (u - .22) / .78; cx = (xr - d) * (1 - v); cy = ye + dr * (.45 + .55 * (1 - (1 - v) ** 2)); } if (r <= .84) { x = cx; y = cy; } } x = L(x, cx, k); y = L(y, cy, k); }
+    if (t > 2 && r > .95) y -= .011 * sm(.27, .22, x) * sm(.97, 1.1, r) * sm(2.1, 1.75, r);
+  }
+  p[0] = x; p[1] = y; p[2] = r - z + (t > 1.5 ? bow(r, x) * sm(1.5, 2, t) : 0);
+}
+// r satırında x = xm .. -xm çizgisi: gerçek [z, x]
+const satir = (F, r, xm, n = 12) => { const z = WARP.z(r); let a = 1.5, b = 3; for (let i = 0; i < 14; i++) { const m = (a + b) / 2; F.S(z, m)[0] > xm ? a = m : b = m; } const L = []; for (let i = 0; i <= n; i++) { const [x, , q] = F.S(z, a + (3 - a) * i / n); L.push([q, x]); } return [...L, ...L.slice(0, -1).reverse().map(([q, x]) => [q, -x])]; };
+const m2 = P => P.map(([x, y]) => [-x, y]);
+// yan camlar, far, ön girişler, arka çıkışlar (metre)
+const W1 = [[.72, .934], [.57, 1.028], [.25, 1.187], [-.05, 1.226], [-.42, 1.212], [-.42, .954], [.3, .934]], W2 = [[-.452, .957], [-.452, 1.208], [-.75, 1.152], [-1.02, 1.056], [-1.075, 1.004], [-.98, .966]];
+const FAR = [1721, 674, 1715, 702, 1714, 728, 1718, 750, 1725, 768, 1736, 778, 1753, 782, 1779, 778, 1813, 768, 1846, 750, 1881, 728, 1913, 702, 1937, 674, 1954, 646, 1962, 620, 1960, 598, 1947, 580, 1921, 570, 1883, 566, 1835, 570, 1787, 580, 1753, 598, 1735, 620, 1727, 646].reduce((a, v, i) => (i & 1 ? a[a.length - 1].push(v / 1e3) : a.push([v / 1e3]), a), []); // önden bakınca yuvarlak
+// eğimli köşelerde yüzey noktası (Newton): ust: [z, x], değilse yan [z, y]; o: normal boyunca
+export const nokta = (F, z, v, o, ust, E = F.e) => { let q = z + (z > 0 ? .1 : -.1), t = ust ? 2.2 : .85, a, b, c; const j = ust ? 0 : 1, lo = ust ? 2 : 0, hi = ust ? 3 : 2; for (let i = 0; i < 7; i++) { const h = t > hi - .02 ? -.01 : .01, g = q > 0 ? -.004 : .004; a = F.S(q, t); b = F.S(q + g, t); c = F.S(q, t + h); b = b.map((n, k) => (n - a[k]) / g); c = c.map((n, k) => (n - a[k]) / h); if (i > 5) break; const e = a[2] - z, f = a[j] - v, d = b[2] * c[j] - c[2] * b[j] || 1e-6; q = min(E, max(-E, q - (e * c[j] - f * c[2]) / d)); t = min(hi, max(lo, t - (b[2] * f - b[j] * e) / d)); } if (!o) return a; const n = [c[1] * b[2] - c[2] * b[1], c[2] * b[0] - c[0] * b[2], c[0] * b[1] - c[1] * b[0]], l = hypot(...n) * (n[0] + n[1] > 0 ? 1 : -1) || 1; return a.map((p, k) => p + n[k] / l * o); };
+const GIR = [[.405, .196], [.69, .2], [.722, .262], [.7, .352], [.44, .335]], ORT = [[-.355, .19], [.355, .19], [.385, .325], [-.385, .325]], KOS = [[.655, .34], [.7, .345], [.722, .56], [.69, .575]];
+function paintAtlas(A) {
+  const F = A.F, BK = '#0b0c0d', ayna = P => P.map(([z, x]) => [z, -x]), pah = (P, w, a) => A.on('top', (g, i) => { A.poly(g, A.Pt('top', P), 0, 1); A.st(g, i, '#b9c0c8', `rgba(0,60,0,${a})`, w * A.V); });
+  // yan: siyah cam çerçevesi, camlar, kapı, etek
+  A.fill('side', [[.79, .926], [.6, 1.035], [.26, 1.206], [-.05, 1.246], [-.44, 1.232], [-.78, 1.17], [-1.06, 1.068], [-1.125, 1.0], [-1.0, .948], [-.4, .94], [.3, .92]], BK, { rough: .4, r: .03 }); for (const w of [W1, W2]) A.glass('side', w, { r: .028, frit: .008, op: .55 });
+  A.seam('side', [[.7, .918], [.675, .5], [.6, .235], [-.4, .235], [-.485, .5], [-.44, .935]], { r: .07 }); A.fill('side', [[1.7, .1], [1.7, .172], [.8, .182], [-.8, .186], [-1.6, .19], [-1.6, .1]], '#121315', { rough: .6 });
+  A.sink('side', A.rr(.19, .042, .02, -.3, .795), .45, { r: .015 }); A.seam('side', [[1.62, .47], [1.7, .56], [1.78, .6]], { w: .006 }); A.seam('side', [[-1.57, .45], [-1.68, .585], [-1.93, .63]], { w: .006 });
+  // ön cam, arka cam
+  A.fill('top', [...satir(F, .945, .67), ...satir(F, .88, .7).reverse()], BK, { rough: .42 }); A.glass('top', [...satir(F, .868, .632), ...satir(F, .262, .535).reverse()], { r: .03, op: .42, frit: .02 }); A.glass('top', [...satir(F, -.74, .47), ...satir(F, -1.4, .41).reverse()], { r: .05, op: .5, frit: .02 });
+  for (let i = 0; i < 9; i++) A.on('top', (g, k) => { A.poly(g, A.Pt('top', satir(F, -.86 - i * .056, .4)), 0, 1); g.lineWidth = 1.3; g.strokeStyle = k ? 'rgba(0,40,255,.6)' : '#17171b'; g.stroke(); });
+  // kaput; motor kapağı ızgarası ve açılır kanat
+  { const Y = [.985, 1.2, 1.5, 1.8, 2.0].map((r, i) => satir(F, r, [.6, .53, .475, .435, .4][i], 1)[0]); A.seam('top', [...Y, ...satir(F, 2.17, .33), ...ayna(Y).reverse()], { r: .03, w: .0065 }); pah(satir(F, 2.1, .3), .02, .05); }
+  { const IZ = [...satir(F, -1.47, .41), ...satir(F, -1.865, .4).reverse()]; A.fill('top', IZ, '#08090a', { rough: .55, r: .03 }); A.sink('top', IZ, .6, { r: .03 }); A.seam('top', [...satir(F, -1.9, .56), ...satir(F, -2.16, .56).reverse()], { closed: 1, w: .007, r: .03 }); }
+  for (const s of [1, -1]) A.glass('top', FAR.map(([z, x]) => [z, s * x]), { op: .1, col: '#cfd6dc', frit: .005 });
+  // ön yüz
+  A.fill('fr', [[-.9, .1], [.9, .1], [.9, .178], [-.9, .178]], '#0f1012', { rough: .5 }); for (const P of [GIR, m2(GIR), ORT]) A.hole('fr', P, { r: .018, edge: .007 }); for (const s of [1, -1]) { const P = [[.47, .378], [.7, .392], [.712, .412], [.47, .396]].map(([x, y]) => [s * x, y]); A.fill('fr', P, '#070809', { rough: .3 }); A.sink('fr', P, .5); }
+  // arka yüz: ışık şeridi altında yazılı siyah bant, plaka yuvası, difüzör
+  A.fill('re', [[-.9, .632], [.9, .632], [.9, .695], [-.9, .695]], '#090a0b', { rough: .22 }); A.fill('re', [[-.9, .1], [.9, .1], [.9, .27], [.7, .365], [-.7, .365], [-.9, .27]], '#101113', { rough: .55, r: .02 }); for (const s of [1, -1]) A.hole('re', A.rr(.27, .096, .03, s * .487, .308), { r: .02, edge: .004 }); A.sink('re', A.rr(.6, .16, .03, 0, .478), .4, { r: .03 }); A.seam('re', [[-.8, .626], [.8, .626]], { w: .006 }); for (const P of [KOS, m2(KOS)]) A.hole('re', P, { r: .012, edge: .004 });
+  A.on('re', (g, i) => { g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = '700 25px "Arial Narrow",Arial'; g.fillStyle = i ? 'rgb(0,70,0)' : '#d5d9dd'; [...'RÜZGÂR'].forEach((c, j) => g.fillText(c, A.fx(1024, (j - 2.5) * .083), A.fy(.664))); });
+}
+// gövdeyi dolanan şerit (arka f=-1): x0 → köşe → yanda z1; [y0,y1](u) aralığı
+export const kusakYap = ({ F, lerp, raw, e: E }) => (s, f, x0, xc, z1, Y, o) => { const xs = [0, .3, .58, .78, .88, .94, .975, 1], zs = [.05, .15, .35, .65, 1], n = z1 ? 13 : 8, P = [], I = [], yer = (y, i) => { let a = 0, b = 2; for (let k = 0; k < 12; k++) { const m = (a + b) / 2; F.S(f * E, m)[1] < y ? a = m : b = m; } const [xe, , ze] = F.S(f * E, a), x = lerp(x0, z1 ? xe - .003 : min(xc, xe - .003), xs[min(i, 7)]); if (i < 8) return [x, F.face(f, x, y)]; const z = lerp(ze, z1, zs[i - 8]); return [F.sideX(z, y), z]; }; for (const [j, d] of [[0, -.006], [.12, o], [.88, o], [1, -.006]]) for (let i = 0; i < n; i++) { const [c0, c1] = Y(i < 8 ? xs[i] * .56 : [.58, .62, .7, .84, 1][i - 8]), y = lerp(c0, c1, j), p = yer(y, i), a = i ? yer(y, i - 1) : p, b = i < n - 1 ? yer(y, i + 1) : p, l = hypot(b[0] - a[0], b[1] - a[1]) || 1; P.push(s * (p[0] + (a[1] - b[1]) / l * f * d), y, p[1] + (b[0] - a[0]) / l * f * d); } for (let k = 0; k < 3; k++) for (let i = 1; i < n; i++) { const a = k * n + i - 1, b = a + n; s * f > 0 ? I.push(a, a + 1, b, a + 1, b + 1, b) : I.push(a, b, a + 1, a + 1, b, b + 1); } return raw(P, I); };
+function parts(K) {
+  const { F, on, plate, rr, dens, strip, box, cyl, lathe, add, both, lod, raw, bucket, rings } = K, BK = [0x0d0e10, .4, .1], CH = [0xb9bec4, .22, .9], VO = [0x040405, .95, 0];
+  const kusak = kusakYap(K);
+  const izg = (w, P, n, d, c = 0x17181b) => K.grille(w, P, { d, n, w: .009, bar: c, r: .4, m: .3 });
+  // --- farlar: koyu yuva, ortada mercek, çevresinde dört noktalı gündüz ışığı
+  const R = FAR.map(([z, x]) => nokta(F, z, x, 0, 1)), O = [0, 1, 2].map(k => R.reduce((a, p) => a + p[k], 0) / 24), v3 = (...a) => new K.THREE.Vector3(...a), nn = v3(); R.forEach((p, i) => nn.add(v3(...p).sub(v3(...O)).cross(v3(...R[(i + 1) % 24]).sub(v3(...O))))); if (nn.z < 0) nn.negate(); nn.normalize();
+  both(s => { const n = v3(nn.x * s, nn.y, nn.z), a = v3(0, 1, 0).cross(n).normalize(), M4 = new K.THREE.Matrix4().makeBasis(a, n.clone().cross(a), n).setPosition(O[0] * s, O[1], O[2]), yer = g => g.applyMatrix4(M4), cev = (k, d) => R.map(([x, y, z]) => { const p = v3((O[0] + (x - O[0]) * k) * s, O[1] + (y - O[1]) * k, O[2] + (z - O[2]) * k).addScaledVector(n, d); return [p.x, p.y, p.z]; });
+    { const L = [cev(1.01, .001), cev(.97, -.03), cev(.8, -.06)], P = [...L.flat().flat(), O[0] * s - n.x * .06, O[1] - n.y * .06, O[2] - n.z * .06], I = []; for (let k = 0; k < 3; k++) for (let i = 0; i < 24; i++) { const j = (i + 1) % 24, a = k * 24 + i, b = k * 24 + j; k < 2 ? s > 0 ? I.push(a, a + 24, b, b, a + 24, b + 24) : I.push(a, b, a + 24, b, b + 24, a + 24) : s > 0 ? I.push(a, 72, b) : I.push(a, b, 72); } add(raw(P, I), 0x1b1d20, .25, .6); }
+    add(yer(lathe([[.05, -.05], [.058, -.012], [.062, -.008], [.066, -.012], [.066, -.05]].reverse(), 24, 'z')), 0xc9ced3, .14, .95); add(yer(lathe([[.012, -.055], [.036, -.047], [.052, -.02]], 20, 'z')), 0xd6dadd, .1, .95); K.lamp(yer(new K.THREE.SphereGeometry(.034, 16, 6, 0, 6.2832, 0, 1.2).rotateX(PI / 2).translate(0, 0, -.045)));
+    for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const q = (w, h, o) => yer(plate(rr(w, h, .011, i * .06, j * .068, 3, i * j * -.012), .01, .003).translate(0, 0, o)); add(q(.044, .05, -.03), 0x6d7177, .15, .9); K.led(q(.028, .034, -.024)); }
+    // giriş, sis, sinyal çizgisi
+    const N = s > 0 ? GIR : m2(GIR); izg('fr', N, 4, .08); K.ff(strip('fr', [[s * .49, .222], [s * .66, .224]], .018, .014, -.02)); K.sig(s, strip('fr', [[s * .475, .388], [s * .705, .402]], .012, .012, -.004)); });
+  izg('fr', ORT, 4, .08); add(on('fr', plate(dens(rr(.56, .02, .006, 0, .352), .09), .012)), ...BK); K.plateF(.425, F.face(1, 0, .425) + .012); add(box(.54, .128, .03, 0, .425, F.face(1, 0, .425) - .006), ...BK); K.splitter(.002, .012, .6);
+  add(on('top', rings(rr(.052, .05, .024, 2.03, 0, 3), [[0, -.003], [.002, .004], [.006, .005], [.0075, .003]])), ...CH); add(on('top', plate(rr(.03, .006, .003, 2.036, 0, 1), .0055, .001)), 0x2a5fae, .3, .4); // nötr arma
+  // --- yan: kol, bel fitili, ayna; yakıt kapağı sağ çamurlukta
+  K.paint(on('S', plate(dens(rr(.172, .024, .011, -.3, .797), .05), .011, .005))); add(strip('S', [[.74, .926], [.3, .926], [-.4, .946], [-1.0, .954]], .012, .006), 0x1a1b1d, .35, .4); K.mirrors({ z: .585, w: .094, h: .056, d: .078, out: .155, dy: .035 }); { const z = .585, b = F.belt(z), x = F.sideX(z, b + .045) + .014; both(s => add(box(.042, .062, .052, s * x, b + .03, z, 0, 0, s * .45), ...BK)); } both(s => add(box(.12, .02, .07, s * .93, .952, .59), ...BK)); { const g = on('R', plate(rr(.15, .15, .03, .87, .735), .003, .0015)); K.paint(g); }
+  // --- arka: boydan boya ışık şeridi, köşede genişler; motor kapağı kanatları, ortada dikey üçüncü stop
+  both(s => { const Y = (a, b) => u => { const w = sm(.45, .8, u); return [.728 - a - .012 * w + .035 * sm(.6, 1, u), .728 + b + .022 * w + .03 * sm(.6, 1, u)]; }; add(kusak(s, -1, 0, .69, -1.66, Y(.03, .026), .006), 0x0a0b0c, .2, .2); K.tail(kusak(s, -1, 0, .69, -1.675, Y(.017, .015), .012)); K.sig(s, kusak(s, -1, .5, .7, 0, () => [.699, .708], .0135)); izg('re', s > 0 ? KOS : m2(KOS), 5, .05); K.rf(on('re', plate(dens(rr(.02, .1, .006, s * .69, .45), .05), .012, .003).translate(0, 0, -.014))); });
+  if (!lod) for (let i = 0; i < 7; i++) { const x = (i - 3) * .11, z = r => { const L = satir(F, r, abs(x) + .001, 1); return L[0][0]; }; add(strip('top', [[z(-1.485), x], [z(-1.85), x * .97]], .016, .012, .004), 0x1c1d20, .38, .3); } K.tail(strip('top', [[satir(F, -1.5, .1, 1)[1][0], 0], [satir(F, -1.84, .1, 1)[1][0], 0]], .012, .012, .009));
+  K.plateR(.478); for (let i = -2; i < 3; i++) add(box(.012, .07, .1, i * .13, .29, F.face(-1, i * .13, .28) + .035, -.5), ...BK);
+  both(s => { for (const x of [.44, .535]) { const z = F.face(-1, x, .305) + .035; add(lathe([[.034, -.08], [.034, .05], [.037, .058], [.0405, .054], [.0405, -.08]], lod ? 8 : 18, 'z').rotateY(PI).translate(s * x, .308, z), 0x9da2a8, .2, .92); add(cyl(.0345, .0345, .008, 12, s * x, .308, z + .02, 'z'), ...VO); } add(on('re', bucket(dens(rr(.27, .096, .03, s * .487, .308), .08), .09)), ...VO); });
+  // --- alt takım, perdeler, silecek
+  add(box(.9, .1, .36, 0, .25, -1.72), 0x0e0f10, .85, .1); add(box(1.3, .5, .012, 0, .5, .93), ...VO); add(box(1.25, .05, .9, 0, .165, 1.4), 0x0b0c0d, .8, .1); K.wipers({ z0: .955, l: .56 });
+}
+export default {
+  id: 'ruz', sinif: 'Spor', tanit: 'Motoru arkada, turbolu altı silindir. Hem hızlı hem her gün binilir.',
+  renk: '#a4aab0', renkler: [['Gümüş', '#a4aab0'], ['Beyaz', '#eef0f0'], ['Siyah', '#0f1012'], ['Kırmızı', '#b80d16'], ['Koyu mavi', '#12315f'], ['Köpek balığı mavisi', '#1f86c4'], ['Tebeşir', '#cfcdc4'], ['Yarış sarısı', '#efc000'], ['Koyu yeşil', '#1b3a2c'], ['Turuncu', '#d8430c']],
+  rate: [90, 88, 92, 22],
+  spec: { name: 'Rüzgâr S', cls: 'S1', desc: 'Arkadan motorlu spor kupe, turbolu altı silindir, arkadan itiş', m: 1515, L: 4.52, W: 1.85, H: 1.3, zf: 1.25, zr: -1.2, tr: .775, r: .345, rw: .275, clr: .12, tq: 545, eng: { idle: 850, red: 7500 }, gears: [4.2, 2.6, 1.82, 1.38, 1.1, .92, .76, .61], finalR: 3.39, split: 0, hz: 2.35, zeta: .44, arb: 11000, road: 1.27, off: .92, esp: .85, comY: .48, cda: .74, df: 1.3, brake: 5800, rest: .24, tcs: .95, lockR: .45 },
+  def: { spec: G, shape, paintAtlas, parts },
+  jant: { ben: 'yil', k: .765, Rd: .198, face: [0x9da1a6, .85, .3], side: [0x46494e, .7, .4], lip: [0xaeb2b7, .9, .24], cal: [0xb3161a, .1, .32], grv: 3 },
+  ic: { tip: 'yil', ben: 'yil', renk: { s: 0x1c1b1b, i: 0x5e2a24, d: 0x1a1b1d, k: 0x2a2422, r: 0x2d2e31, t: 0x9a9ea3, f: 0x111213, j: 0x2b3340 }, cfg: { d: 0x1b1c1e, a: 0x1f2023, s: 0x24262a, sr: .3, m: 0xb9bdc2, k: 0xb23a2e, e: 0xb07f5f, j: 0x2b3340, max: 330, gece: '#ffffff', ibre: '#ff4a30', isik: [1, .35, .2], ekr: [.25, .115, 0, .1] }, tavan: 0x34363a, dip: .045 },
+  kapi: { hat: [[.6, .235], [.675, .5], [.7, null], [.13, 'c'], [-.42, 'c'], [-.44, null], [-.485, .5], [-.4, .235]] },
+  koltuk: [[-.34, .417, .14]], // yolcu yeri (arka sıra çocukluk, yetişkinin başı tavana değer)
+  mod: { tip: 'spor', tarz: { sokak: { ac: 'Basık, koyu jant', m: { jt: 1, jr: 4 } }, yaris: { ac: 'Numaralı, sabit kanatlı', m: { jt: 3, jr: 6 }, p: { no: 11 } }, mahalle: { ac: 'Yere yakın, neonlu', m: { jt: 4 }, p: { nr: 5, cm: 1 } } } },
+  kat: { tip: 'spor', kaput: [[.985, .6], [1.5, .475], [2.0, .4], [2.05, .3]], no: [.1, .6, .165], serit: [.42, .72], yazi: 'on' },
+  ses: { tur: 'v6', bt: 2, sq: '010101', hd: 1.7, lp: 6200, pk: [[760, .6, 1.6], [2300, .45, 2]], hr: .44, R: [850, 1800, 3300, 5200, 7100], red: 7500, tu: .35, bv: .4, pop: .55, lo: .14, hw: .5, vol: 1, kay: 'v6' }, egzoz: { uc: [.487, .308, .05], ates: [[.44, .308], [.535, .308]], cift: 1 },
+};

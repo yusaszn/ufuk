@@ -1,7 +1,7 @@
 // Modifiye garajı, motor ve ses: egzoz, motor ayarı, fren, korna. Kayıt m.ses = { e, m, f, k }; 0 hep fabrika, orada ses ve sürüş bire bir aynıdır.
 import { clamp, smooth } from './util.js';
 import { Vehicle } from './physics.js';
-import { SURF_ROLL } from './world.js';
+import { SURF_ROLL } from './world.js'; import { dagit } from './arabalar.js';
 
 // ---------- seçenekler ----------
 export const EGZOZ = ['Fabrika', 'Sessiz', 'Spor', 'Yarış', 'Varil'], MOTOR = ['Fabrika', 'Yazılım', 'Turbo'], FREN = ['Fabrika', 'Spor'], KORNA = ['Fabrika', 'Çift ton', 'Havalı', 'Melodili'];
@@ -26,7 +26,7 @@ const EG = [null,
   { v: .44, ri: .6, gi: 3, dr: 2.6, as: .34, eq: [['highpass', 42, 0, .7], ['lowshelf', 150, 3], ['peaking', 125, 5, 1.2], ['peaking', 460, 6, 1.1]], d: 6.4, fb: -.5, lp: 3000, am: .42, ay: .22, hs: .03, pop: 1.1, pk: 1.5, pv: 1.9, pr: .62, lo: .2, cr: .4, E: 1 }];
 const egri = {}; const kiv = (dr, as) => egri[dr] ||= (() => { const n = 1025, c = new Float32Array(n), t0 = Math.tanh(as * dr), k = 1 / Math.tanh(dr); for (let i = 0; i < n; i++) c[i] = (Math.tanh((i / 512 - 1 + as) * dr) - t0) * k; return c; })();
 // motor başına düzeltme (dB, ölçüldü): tam gazda Sessiz -4, Spor +3, Yarış +4.5, Varil +5
-const DB = { v10: [-3.7, -.6, -.5, -2.9], i4d: [-2, 3.4, 4.7, .8], v8: [0, 0, 0, -1.5], v8b: [-3, -1, -1.2, -2.5], v8k: [-1.2, 0, -1.2, 0], i6: [-1, 0, -.8, 0], tdi: [-.8, 1.4, 0, 0], tir: [-2.3, -.6, .6, -1.1] };
+const DB = { v10: [-3.7, -.6, -.5, -2.9], i4d: [-2, 3.4, 4.7, .8], v8: [0, 0, 0, -1.5], v8b: [-3, -1, -1.2, -2.5], v8k: [-1.2, 0, -1.2, 0], i6: [-1, 0, -.8, 0], tdi: [-.8, 1.4, 0, 0], tir: [-2.3, -.6, .6, -1.1] }; dagit(DB, a => DB[a.ses?.tur]);
 const olcek = E => clamp((E.pk[0][0] / 430) ** .3, .66, 1.35); // büyük motorun borusu kalın ve uzundur
 const S = { v: sifir(), id: '', key: -1, lf: 0, lt: 0, on: null, h: null, al: 0, alT: 0, e: null, ft: 0, pn: 0 }; let C = null, son = null;
 const guc = () => S.v.m === 2, secim = () => S.v.e * 2 + guc(), git = (p, v, t, k) => { if (Math.abs(v - (p._v ?? 9)) < .004) return; p._v = v; p.setTargetAtTime(v, t, k); };
@@ -82,7 +82,7 @@ function boru(snd, k) {
 
 // ---------- alev ----------
 const BORU = { amb: [[-.62, .3, -2.9]], tof: [[.44, .3]], gt: [[.16, .384], [.28, .384]], mus: [[.5, .334], [.585, .334]], yil: [[.555, .365], [.675, .365]], rally: [[.225, .335]], sup: [[-.48, .293]], suv: [[-.62, .535]], ran: [[-.78, .4, -2.42]], kale: [[.95, .386, -.6, 1], [.95, .386, -.715, 1]], tir: [[-1.2, .45, -1.1, 1]], itf: [[-1.2, .4, -1.12, 1]] }, CIFT = { gt: 1, mus: 1, yil: 1, kale: 1 }; // [x, y, z, yana mı]
-Object.assign(BORU, { tak: [[-.47, .262]], pol: [[-.47, .262]] });
+Object.assign(BORU, { tak: [[-.47, .262]], pol: [[-.47, .262]] }); dagit(BORU, a => a.egzoz?.ates || (a.egzoz?.uc ? [a.egzoz.uc.slice(0, 2)] : [])); dagit(CIFT, a => a.egzoz?.cift || null); // arabalar.js
 function alev(dt, u) {
   S.al -= dt; if (!C?.fx || (S.alT -= dt) > 0) return; S.alT = .035 + Math.random() * .075; const P = C.P, s = P.s, id = C.SV.car, E = C.view()?.g?.userData.egzoz /* seçilen egzoz ucu (parca.js) */, L = E || BORU[id] || [[-s.W * .3, s.clr + .14]], { lf, fw, up, vel: v } = P, b = .7 + .5 * u, vp = C.view()?.g?.position || P.pos, p = { x: vp.x - v.x * S.ft, y: vp.y - v.y * S.ft, z: vp.z - v.z * S.ft }; // parçacık bu karede arabayla ilerleyecek
   for (const [x0, y0, z0 = -s.L / 2 - .05, yn] of L) for (const q of CIFT[id] && !E ? [1, -1] : [1]) { const yan = !E && yn; if (Math.random() < .3) continue; const x = x0 * q, y = y0 - s.comY, d = yan ? Math.sign(x) : 0, X = lf.x * d - (yan ? 0 : fw.x), Y = lf.y * d - (yan ? 0 : fw.y), Z = lf.z * d - (yan ? 0 : fw.z);
@@ -110,7 +110,7 @@ const DUZLUK = { wet: 0, cells: [], ci: () => 0, waterY: () => -1e4, ground: () 
 const olcAd = (s, ay) => [s.name, s.m, s.tq, s.hF, s.hR, s.road, s.cda, s.hz, s.zeta, s.gF, s.gR, ay?.g].join();
 function* olcum(s, ay) {
   const k = olcAd(s, ay); if (OL.has(k)) return OL.get(k); const c = new Vehicle(DUZLUK, s), i = { t: 0 }, H = 1 / 120; c.ay = ay; c.samples = 1; c.place(0, 0, 0); for (let n = 0; n < 90; n++) c.step(H, { h: 1 }); let n = 0, t = 0, t2 = 0; while (n < 2400 && !t2) { if (n % 40 === 0) yield; i.t = Math.min(1, i.t + H * 5); c.step(H, i); n++; if (!t && c.vel.z >= 27.78) t = n * H; if (c.vel.z >= 55.56) t2 = n * H; }
-  let vm = 0; const gr = s.gears.map((g, i) => g * s.finalR * (1 + ((ay?.o || 1) - 1) * i / (s.gears.length - 1))), F = v => { let b = 0; for (const g of gr) { const x = v / s.r * g * 9.549 / s.eng.red; if (x < .99) b = Math.max(b, s.tq * c.torque(x * s.eng.red) * (1 + (ay ? ay.g * smooth(ay.a, ay.b, x) : 0)) * g * .9 / s.r); } return b; }; for (let v = 20; v < 140; v += .2) if (F(v) > .6 * s.cda * v * v + (SURF_ROLL[0] || 0) * (s.m * 9.81 + s.df * v * v)) vm = v; else break; const o = { t, t2, v: vm * 3.6 }; OL.set(k, o); return o;
+  let vm = 0; const gr = s.gears.map((g, i) => g * s.finalR * (1 + ((ay?.o || 1) - 1) * i / Math.max(1, s.gears.length - 1))), F = v => { let b = 0; for (const g of gr) { const x = v / s.r * g * 9.549 / s.eng.red; if (x < .99) b = Math.max(b, s.tq * c.torque(x * s.eng.red) * (1 + (ay ? ay.g * smooth(ay.a, ay.b, x) : 0)) * g * .9 / s.r); } return b; }; for (let v = 20; v < 140; v += .2) if (F(v) > .6 * s.cda * v * v + (SURF_ROLL[0] || 0) * (s.m * 9.81 + s.df * v * v)) vm = v; else break; const o = { t, t2, v: vm * 3.6 }; OL.set(k, o); return o;
 }
 export function olc(s, ay) { const g = olcum(s, ay); let r; while (!(r = g.next()).done); return r.value; }
 // telefon takılmasın diye 6 ms'lik parçalarla ölçer; sürer(): kutu hâlâ ekranda mı

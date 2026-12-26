@@ -3,7 +3,7 @@
 import { THREE, U } from './gfx.js';
 import { clamp, lerp, damp, smooth, wrapA } from './util.js';
 import { BODY } from './car.js';
-import { buildWheel, jantST, styleOf } from './wheel.js';
+import { buildWheel, jantST, styleOf } from './wheel.js'; import { dagit } from './arabalar.js';
 import { uygula as parUygula, sekme as PSEK, parTemiz, parYaz, parVar, parFabrika, hazirla } from './parca.js';
 import { uygula as sesUygula, sekme as SSEK, alan as SALAN, onizle } from './motorses.js';
 
@@ -13,6 +13,7 @@ const SPOR = { h: [-7, 5], iz: .02, hz: { b: [-5, -5, 7, 6, 5, 6], y: [-3, -3, 1
 const OTO = { h: [-6, 6], iz: .02, hz: { b: [-5, -5, 7, 6, 3, 4], y: [-4, -4, 9, 8, 4, 3], a: [6, 6, 3, 6, 0, 0] } }; // taksi ve devriye
 const AR = { amb: { h: [-3, 6], iz: .02, hz: { b: [-3, -3, 7, 7, 0, 0], y: [-2, -2, 9, 8, 0, 0], a: [5, 5, 3, 6, 0, 0] } }, gt: SPOR, sup: SPOR, mus: SPOR, yil: SPOR, rally: { ...SPOR, h: [-7, 8], hz: { ...SPOR.hz, a: [7, 7, 3, 6, 0, 0] } }, tof: { h: [-7, 8], iz: .025, hz: { b: [-6, -6, 7, 6, 4, 5], y: [-4, -4, 10, 8, 5, 4], a: [7, 7, 3, 6, 0, 0] } }, tak: OTO, pol: OTO, suv: ARZ, kale: ARZ, ran: ARZ, tir: { h: [-3, 6], iz: .02, hz: { b: [-3, -3, 7, 7, 0, 0], y: [-2, -2, 9, 8, 0, 0], a: [5, 5, 3, 6, 0, 0] } } };
 AR.itf = { h: [-3, 6], iz: .02, hz: { b: [-3, -3, 7, 7, 0, 0], y: [-2, -2, 9, 8, 0, 0], a: [5, 5, 3, 6, 0, 0] } }; // arazöz
+dagit(AR, a => { const t = a.mod?.tip || (a.kat?.tip === 'arazi' || a.kat?.tip === 'kamyonet' ? 'arazi' : a.kat?.tip === 'spor' ? 'spor' : 'oto'); return typeof t === 'object' ? t : { spor: SPOR, arazi: ARZ, oto: OTO }[t] || OTO; }); // arabalar.js
 export const fabrika = () => Object.fromEntries(ALAN.map(([k, , f]) => [k, f]));
 export const yazMod = m => { const s = 'a' + ALAN.map(([k]) => m[k].toString(36)).join(''); return s === BOS ? '' : s; };
 const EGIM = 4; // ön ve arka yükseklik farkı en çok (cm): fazlasında araba sürekli yere sürter
@@ -65,7 +66,7 @@ function jant(id, m) {
   q = buildWheel(b, 0); WC.set(k, q); if (WC.size > 36) { const [e, g] = WC.entries().next().value; WC.delete(e); g.dispose(); } return q; // atılan ağ kullanılıyorsa three kendisi yeniden yükler
 }
 // kemer: [yarıçap, merkez y, dış sac x]; gövde yüzeyi olmayan ya da ayrı çamurluklu arabalarda elle
-const KEMER = { suv: [.53, .46, .985], kale: [.485, .44, .965], ran: [.485, .42, .985], tir: [.61, .53, 1.235], itf: [.61, .53, 1.238] };
+const KEMER = { suv: [.53, .46, .985], kale: [.485, .44, .965], ran: [.485, .42, .985], tir: [.61, .53, 1.235], itf: [.61, .53, 1.238] }; dagit(KEMER, a => a.mod?.kemer);
 function kemer(id, M) {
   if (M.kemer) return M.kemer; const B = M.B, F = M.F; if (KEMER[id] || !F) return M.kemer = [0, 1].map(() => KEMER[id] || [B.r + .06, B.r, B.tr + B.rw / 2]);
   return M.kemer = [B.zf, B.zr].map(z => { let x = 9; for (let i = 0; i <= 12; i++) { const a = (35 + i * 110 / 12) * Math.PI / 180, R = F.R + .012; x = Math.min(x, F.sideX(z + Math.cos(a) * R, F.wy + Math.sin(a) * R)); } return [F.R, F.wy, x]; });
@@ -114,6 +115,7 @@ const TARZ = {
   tak: { sokak: { ac: 'Hafif basık, parlak jant', m: { jt: 1, jr: 1, cy: 1 }, p: { rz: 0, eg: 1 } }, yaris: { ac: 'Basık, kanat, bronz jant', m: { jt: 2, jr: 6 }, p: { rz: 1, kp: 0 } }, mahalle: { m: { jt: 4 }, p: { rz: 0, nr: 5, yz: 'Maşallah' } } },
   pol: { sokak: { ac: 'Hafif basık, koyu jant', m: { jt: 1, jr: 2, cy: 2 }, p: { rz: 0, eg: 1 } }, yaris: { ac: 'Basık, sert, koyu jant', m: { jt: 2, jr: 2 }, p: { rz: 1, kp: 0 } }, mahalle: { ac: 'Basık, koyu cam', m: { jt: 3, jr: 2 }, p: { rz: 0, nr: 2, fs: 0, yz: '' } } },
   tir: { sokak: { ac: 'Güneşlik, parlak jant', m: { jr: 1, jb: 0, cy: 2, ka: 0 }, p: { gn: 1, ib: 0 } }, yaris: { ac: 'Basık, kırmızı jant, turbo', m: { jr: 7, jb: 0, iz: 0, by: 1 }, p: { gn: 1, ib: 1, fr: 1 } }, mahalle: { ac: 'Yazılı güneşlik, neon, melodi', m: { jr: 1, jb: 0, iz: 0 }, p: { gn: 1, ib: 1, yz: 'Maşallah', fr: 3 }, s: { e: 4, m: 1, k: 3 } } } };
+dagit(TARZ, a => a.mod?.tarz || TARZ[{ arazi: 'suv', kamyonet: 'ran', hb: 'rally', spor: 'yil' }[a.kat?.tip] || 'tak']); // arabalar.js
 const HYZ = new Set(['Nazar değmesin', 'Maşallah']), aciklik = c => { const n = parseInt(String(c).slice(1), 16) || 0; return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; }, doyum = c => { const n = parseInt(String(c).slice(1), 16) || 0, a = [n >> 16, n >> 8 & 255, n & 255]; return (Math.max(...a) - Math.min(...a)) / 255; };
 const askiAl = (id, h) => { const z = AR[id].hz, v = h === 's' ? [Math.round(z.b[0] / 2), Math.round(z.b[1] / 2), 6, 6, 1, 2] : z[h]; return v ? { hf: v[0] + 10, hr: v[1] + 10, sr: v[2], am: v[3], kf: v[4], kr: v[5] } : {}; };
 const seritRengi = c => aciklik(c) < .42 ? 0 : doyum(c) < .2 ? 4 : 1; // koyu gövdeye beyaz, beyaz ve griye mavi, sarı ve turuncuya siyah şerit

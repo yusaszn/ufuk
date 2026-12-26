@@ -15,13 +15,14 @@ import * as sup from './car-sup.js';
 import * as tof from './car-tof.js'; import * as itf from './car-itf.js';
 import * as amb from './car-amb.js';
 import { sedan, van, hb, taksi } from './car-sivil.js';
-import { tak, pol } from './car-oto.js';
+import { tak, pol } from './car-oto.js'; import { dagit } from './arabalar.js';
 
-const DEF = { gt, sup, rally, suv, mus, yil, kale, ran, tir, tof, sedan, van, hb, taksi };
+const DEF = { gt, sup, rally, suv, mus, yil, kale, ran, tir, tof, sedan, tvan: van, hb, taksi };
 Object.assign(DEF, { tak, pol }); // taksi, devriye
 Object.assign(DEF, { amb });
 Object.assign(DEF, { itf });
 /* top: siluet, belt: bel çizgisi, w: yarı genişlik (plan), bot: alt kenar, roof: tavan yarı genişliği, win: yan cam çokgeni, ws/rwz: ön/arka cam z aralığı */
+dagit(DEF, a => a.def); // arabalar.js
 export const BODY = Object.fromEntries(Object.entries(DEF).map(([k, d]) => [k, Object.assign(d.spec, { id: k })]));
 
 // [z, değer] tablosu; yumuşak (monoton kübik) ara değer. z: arka(-) → ön(+)
@@ -174,9 +175,11 @@ function kit(B, F, lod) {
 }
 const empty = () => box(.001, .001, .001, 0, .5, 0);
 
-export function buildCar(id, lod = 0) {
-  const D = DEF[id], B = D.spec; if (B.truck) { const K = kit(B, null, lod); K.px = (c, lin) => tex(canvas(4, 4, g => { g.fillStyle = c; g.fillRect(0, 0, 4, 4); }), { lin }); D.build(K); return finish(B, K, lod, null, { map: K.px('#0b0f13'), mask: K.px('rgb(0,8,255)', 1) }, K.F); }
-  const F = surface(B, D.shape), A = atlas(B, F, lod, D.paintAtlas), e = B.L / 2, zs = [];
+export function buildCar(id, lod = 0) { return bitir(kurAdim(id, lod)); }
+const bitir = it => { let r; do r = it.next(); while (!r.done); return r.value; };
+export function* kurAdim(id, lod = 0) {
+  const D = DEF[id], B = D.spec; if (B.truck) { const K = kit(B, null, lod); K.px = (c, lin) => tex(canvas(4, 4, g => { g.fillStyle = c; g.fillRect(0, 0, 4, 4); }), { lin }); D.build(K); return yield* finish(B, K, lod, null, { map: K.px('#0b0f13'), mask: K.px('rgb(0,8,255)', 1) }, K.F); }
+  const F = surface(B, D.shape), A = atlas(B, F, lod, D.paintAtlas), e = B.L / 2, zs = []; yield 'boya';
   { const n = lod ? 26 : B.zn || 74, N = 400, W = [0]; for (let i = 0; i < N; i++) { const z = ((i + .5) / N * 2 - 1) * e, q = e - Math.abs(z); W.push(W[i] + 1 + (lod ? .8 : 1.6) * (Math.exp(-(((Math.abs(z - B.zf) - F.R * .8) / .22) ** 2)) + Math.exp(-(((Math.abs(z - B.zr) - F.R * .8) / .22) ** 2))) + 2.2 * Math.exp(-q / .14)); } let j = 0; for (let i = 0; i <= n; i++) { const t = W[N] * i / n; while (j < N - 1 && W[j + 1] < t) j++; zs.push(((j + (t - W[j]) / (W[j + 1] - W[j])) / N * 2 - 1) * e); } zs[0] = -e; zs[n] = e; }
   const g = { p: [], u: [], i: [], h: [] }, half = (T, uv, flipX, h0, h1) => { const P = [], Uv = [], I = [], H = [], c = T.length; zs.forEach((z, i) => T.forEach((t, j) => { const [x, y, q] = F.S(z, t); P.push(x * flipX, y, q); H.push(j === 0 ? h0 : j === c - 1 ? h1 : 0); Uv.push(...uv(q, y)); if (i && j) { const a = (i - 1) * c + j - 1, b = a + c; flipX > 0 ? I.push(a, a + 1, b, a + 1, b + 1, b) : I.push(a, b, a + 1, a + 1, b, b + 1); } })); push(g, P, Uv, I, H); };
   const ts = lod ? [0, .2, .45, .7, .88, 1] : TS, tg = lod ? [1, 1.5, 2] : TG, tr = lod ? [2, 2.1, 2.22, 2.6, 3] : TR, cr = lod ? [] : B.crease || [], sd = [...new Set([...ts.filter(t => !cr.some(c => Math.abs(c - t) < .025)), ...cr])].sort((a, b) => a - b), cuts = [0, ...cr.filter(c => c > 0 && c < 1), 1];
@@ -185,15 +188,15 @@ export function buildCar(id, lod = 0) {
   { const P = [], Uv = [], I = [], C = lod ? [-1, 1] : [-1, -.55, 0, .55, 1], c = C.length; zs.forEach((z, i) => { const [x, y, q] = F.S(z, 0); C.forEach((k, j) => { P.push(x * k, y, q); Uv.push(...A.uvS(q, F.bot(0) + .02)); if (i && j) { const a = (i - 1) * c + j - 1, b = a + c; I.push(a, a + 1, b, a + 1, b + 1, b); } }); }); push(g, P, Uv, I, P.map(() => 99)); } // alt
   // burun ve kuyruk yüzü: satırlar yükseklik (t), sütunlar x; kenarı yuvarlatılmış
   const cu = lod ? [0, .6, .93, 1] : CU, cols = [...cu.slice(1).reverse().map(u => -u), ...cu], ta = [...sd, ...tg.slice(1), ...tr.slice(1)]; for (const s of [1, -1]) { const P = [], Uv = [], I = [], c = cols.length; ta.forEach((t, i) => { const [x, y] = F.S(s * e, t); cols.forEach((u, j) => { const X = x * u, z = F.face(s, X, y, Math.abs(u) === 1 || !i); P.push(X, y, z); Uv.push(...(s > 0 ? A.uvF(X, y) : A.uvR(X, y))); if (i && j) { const a = (i - 1) * c + j - 1, b = a + c; s > 0 ? I.push(a, a + 1, b, a + 1, b + 1, b) : I.push(a, b, a + 1, a + 1, b, b + 1); } }); }); push(g, P, Uv, I); }
-  const body = mkG(g), K = kit(B, F, lod); K.A = A.api; K.arch(); D.parts(K); if (!K.plates.length) { K.plateF(F.bot(e) + .16); K.plateR(F.bot(-e) + .26); }
+  const body = mkG(g); yield 'gövde'; const K = kit(B, F, lod); K.A = A.api; K.arch(); yield 'kemer'; const pq = D.parts(K); if (pq?.next) yield* pq; if (!K.plates.length) { K.plateF(F.bot(e) + .16); K.plateR(F.bot(-e) + .26); } yield 'parça';
   // cam: maskede B>0 olan üçgenler ayrı ağ (aynı köşeler)
-  if (!lod) { const q = 256, m = canvas(q, q, c => { c.imageSmoothingEnabled = true; c.drawImage(A.canv, 0, 0, q, q); }).getContext('2d').getImageData(0, 0, q, q).data, uv = g.u, I = []; for (let i = 0; i < g.i.length; i += 3) { const a = g.i[i] * 2, b = g.i[i + 1] * 2, c = g.i[i + 2] * 2, x0 = Math.floor(Math.min(uv[a], uv[b], uv[c]) * q - .6), x1 = Math.floor(Math.max(uv[a], uv[b], uv[c]) * q + .6), y0 = Math.floor((1 - Math.max(uv[a + 1], uv[b + 1], uv[c + 1])) * q - .6), y1 = Math.floor((1 - Math.min(uv[a + 1], uv[b + 1], uv[c + 1])) * q + .6); let h = 0; for (let y = Math.max(0, y0); y <= y1 && y < q && !h; y++) for (let x = Math.max(0, x0); x <= x1 && x < q; x++) if (m[(y * q + x) * 4 + 2] > 6) { h = 1; break; } if (h) I.push(g.i[i], g.i[i + 1], g.i[i + 2]); } const G = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) G.setAttribute(k, body.attributes[k]); G.setIndex(I); K.gz = G; }
-  return finish(B, K, lod, body, A, F);
+  if (!lod) { const q = 256, m = canvas(q, q, c => { c.imageSmoothingEnabled = true; c.drawImage(A.canv, 0, 0, q, q); }).getContext('2d').getImageData(0, 0, q, q).data, uv = g.u, I = []; for (let i = 0; i < g.i.length; i += 3) { const a = g.i[i] * 2, b = g.i[i + 1] * 2, c = g.i[i + 2] * 2, x0 = Math.floor(Math.min(uv[a], uv[b], uv[c]) * q - .6), x1 = Math.floor(Math.max(uv[a], uv[b], uv[c]) * q + .6), y0 = Math.floor((1 - Math.max(uv[a + 1], uv[b + 1], uv[c + 1])) * q - .6), y1 = Math.floor((1 - Math.min(uv[a + 1], uv[b + 1], uv[c + 1])) * q + .6); let h = 0; for (let y = Math.max(0, y0); y <= y1 && y < q && !h; y++) for (let x = Math.max(0, x0); x <= x1 && x < q; x++) if (m[(y * q + x) * 4 + 2] > 6) { h = 1; break; } if (h) I.push(g.i[i], g.i[i + 1], g.i[i + 2]); } const G = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) G.setAttribute(k, body.attributes[k]); G.setIndex(I); K.gz = G; } yield 'cam';
+  return yield* finish(B, K, lod, body, A, F);
 }
-function finish(B, K, lod, body, A, F) {
-  const o = K.out; let cb = null; try { cb = lod || B.noCabin ? null : cabin(B, F, lod, B.id); } catch (e) { console.warn('kabin: ' + e.message); } if (cb) { const n = cb.attributes.position.count, ruv = cb.attributes.uv, u = new Float32Array(n * 2); for (let i = 0; i < n; i++) { u[i * 2] = ruv ? ruv.getY(i) : 0; u[i * 2 + 1] = 2 + (ruv ? ruv.getX(i) : .8); } cb.setAttribute('uv', new THREE.BufferAttribute(u, 2)); o.T.push({ g: cb }); }
-  let gl = K.gz || null; if (o.Gz.length) { const e = mergeG(o.Gz); e.deleteAttribute('color'); gl = gl ? K.gz : e; if (K.gz) K.extraGlass = e; } const mg = l => l.length ? mergeG(l) : empty();
-  return { B, F, plate: mergeG(K.plates.map(g => ({ g }))), body, glass: gl, glass2: K.extraGlass || null, trim: mg(o.T), paint: mg(o.paint), head: mg(o.H), tail: mg(o.Tl), atlas: A, wheel: buildWheel(B, lod), lod };
+function* finish(B, K, lod, body, A, F) {
+  const o = K.out; let cb = null; try { cb = lod || B.noCabin ? null : cabin(B, F, lod, B.id); } catch (e) { console.warn('kabin: ' + e.message); } if (cb) { const n = cb.attributes.position.count, ruv = cb.attributes.uv, u = new Float32Array(n * 2); for (let i = 0; i < n; i++) { u[i * 2] = ruv ? ruv.getY(i) : 0; u[i * 2 + 1] = 2 + (ruv ? ruv.getX(i) : .8); } cb.setAttribute('uv', new THREE.BufferAttribute(u, 2)); o.T.push({ g: cb }); } yield 'kabin';
+  let gl = K.gz || null; if (o.Gz.length) { const e = mergeG(o.Gz); e.deleteAttribute('color'); gl = gl ? K.gz : e; if (K.gz) K.extraGlass = e; } const mg = l => l.length ? mergeG(l) : empty(), R = { B, F, plate: mergeG(K.plates.map(g => ({ g }))), body, glass: gl, glass2: K.extraGlass || null, trim: mg(o.T), paint: mg(o.paint), head: mg(o.H), tail: mg(o.Tl), atlas: A, wheel: null, lod };
+  yield 'birleştir'; R.wheel = buildWheel(B, lod); return R;
 }
 
 // ---------- kir: x çamur, y toz, z alt kenar y, w bel y | uDrw: ön/arka teker z, yarıçap, yarı boy
@@ -245,7 +248,9 @@ const MK = ['body', 'glass', 'trim', 'paint', 'head', 'tail', 'wheel'], setDirt 
 export const setHead = v => { headU.value = v; };
 // v.lt: 1 ön sis, 2 arka sis, 4 sol sinyal, 8 sağ sinyal (12 dörtlü), 16 selektör; v.blink o an yanan sinyal
 const setLt = (L, v) => { const t = v.lt | 0; L.uBrk.value = v.brkLight ? 1 : 0; L.uLt.value.set(t & 1, t >> 1 & 1, v.blink & 4 ? 1 : 0, v.blink & 8 ? 1 : 0); L.uFl.value = t & 16 ? 1 : 0; };
-const cache = {}; export const getModel = (id, lod = 0) => { const k = id + lod; if (!cache[k]) { cache[k] = buildCar(id, lod); cache[k].id = k; } return cache[k]; };
+const cache = {}, YAR = new Map(); export const getModel = (id, lod = 0) => { const k = id + lod; if (!cache[k]) { cache[k] = bitir(YAR.get(k)?.it || kurAdim(id, lod)); cache[k].id = k; YAR.delete(k); } return cache[k]; };
+// her çağrıda en çok bir adım: önce ağlar, sonra dokular ekran kartına; hepsi bitince 1 (R: WebGLRenderer)
+let yarT = 0; export const modelHazir = (id, R, lod = 0) => { const k = id + lod, t = performance.now(); let y = YAR.get(k); if (!y) { if (cache[k]) return 1; YAR.set(k, y = { it: kurAdim(id, lod), d: null }); } if (t - yarT < 6) return 0; if (!y.d) { const r = y.it.next(); if (r.done) { cache[k] = r.value; cache[k].id = k; const A = r.value.atlas; y.d = R ? [A?.map, A?.mask].filter(q => q?.isTexture) : []; } } else if (y.d.length) R.initTexture(y.d.shift()); if (y.d && !y.d.length) YAR.delete(k); yarT = performance.now(); return YAR.has(k) ? 0 : 1; };
 let blob; const blobTex = () => blob || (blob = tex(canvas(64, 128, g => { g.filter = 'blur(9px)'; g.fillStyle = 'rgba(0,0,0,1)'; g.fillRect(13, 14, 38, 100); }), { clamp: 1 }));
 export function plateTex(t) { return tex(canvas(512, 118, (g, w, h) => { g.fillStyle = '#14161a'; g.fillRect(0, 0, w, h); g.fillStyle = '#f4f5f0'; g.beginPath(); g.roundRect(5, 5, w - 10, h - 10, 12); g.fill(); g.fillStyle = '#1546a8'; g.beginPath(); g.roundRect(5, 5, 50, h - 10, [12, 0, 0, 12]); g.fill(); g.fillStyle = '#fff'; g.font = '700 26px Arial'; g.textAlign = 'center'; g.fillText('TR', 30, h - 20); g.fillStyle = '#121317'; let f = 88; do { g.font = `700 ${f}px "Arial Narrow",Arial`; f -= 4; } while (g.measureText(t).width > w - 84 && f > 20); g.textBaseline = 'middle'; g.fillText(t, (w + 50) / 2, h / 2 + 5); }), { clamp: 1 }); }
 export const cleanPlate = s => (String(s ?? '').toLocaleUpperCase('tr').replace(/[^A-ZÇĞİÖŞÜ0-9 .\-]/g, '').replace(/ +/g, ' ').slice(0, 10).trim()) || '34 UFK 26';

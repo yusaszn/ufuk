@@ -1,6 +1,6 @@
 // Tekerlek: lastik (omuz, yanak, diş), jant (stile göre), hava kanallı disk, kaliper, bijon, supap. Aks x ekseni, dış yüz +x.
 // uv = (metal, pürüz); kaliperde metal + 2 → wheelMaterial onu dönmeden sabit tutar. Malzeme sarılmazsa da çalışır, yalnızca kaliper tekerle döner.
-import { THREE } from './gfx.js';
+import { THREE } from './gfx.js'; import { dagit } from './arabalar.js';
 const TAU = Math.PI * 2, { cos, sin, hypot, abs, max, min, PI } = Math, mix = (a, b, t) => a + (b - a) * t, ss = t => t * t * (3 - 2 * t);
 // malzemeler: [renk, metal, pürüz]
 const TREAD = [0x232322, 0, .93], SIDE = [0x1a1a1b, 0, .74], RELIEF = [0x262627, 0, .62], WHITE = [0xc9c6bb, 0, .8], DARK = [0x0c0c0d, .1, .85], STEEL = [0x96999d, .85, .34], NUT = [0xb4b8bd, .9, .28], HAT = [0x3a3c3f, .5, .6], CAP = [0x141517, .3, .3], RUB = [0x101011, 0, .8];
@@ -19,6 +19,7 @@ const ST = {
   sedan: { k: .665, Rd: .138, face: [0xa9adb2, .75, .36], side: [0x6e7277, .7, .42], lip: [0xb0b4b9, .75, .34], brl: [0x4a4c50, .6, .5], cal: [0x44474b, .5, .5], grv: 3 },
   van: { k: .6, Rd: .138, face: [0x8f9397, .55, .46], side: [0x55585c, .5, .5], lip: [0x9a9ea2, .6, .42], brl: [0x3c3e41, .5, .55], cal: [0x44474b, .5, .5], grv: 3 },
 };
+dagit(ST, a => a.jant && { ...ST[a.jant.ben || 'sedan'], ...a.jant }); // arabaların kendi jantı: { ben } ya da { kur } ya da { sac }
 export const jantST = ST, styleOf = B => ST[B.wheelStyle] ? B.wheelStyle : B.truck ? 'truck' : B.lux ? 'kale' : B.box ? 'suv' : B.spokes === 8 ? 'rally' : B.spokes === 10 ? 'gt' : B.spokes === 5 ? (B.black ? 'mus' : 'yil') : B.spokes === 6 ? 'van' : 'sedan';
 // harf çizgileri (birim kutu): U F K
 const GL = { U: [[0, 0, 0, 1], [0, 0, 1, 0], [1, 0, 1, 1]], F: [[0, 0, 0, 1], [0, 1, 1, 1], [0, .52, .8, .52]], K: [[0, 0, 0, 1], [0, .42, 1, 1], [.28, .55, 1, 0]] };
@@ -49,9 +50,9 @@ const pt = (x, r, s, a, k) => [x, r * cos(a) - s * sin(a), r * sin(a) + s * cos(
 const stud = (o, x0, x1, R, a, q, n, m, tp = .86) => { const L = (x, w) => Array.from({ length: n }, (_, i) => { const t = i / n * TAU + .3; return pt(x, R + cos(t) * w, sin(t) * w, a); }); o.prism(L(x0, q), L(x1, q * tp), m, .55, 1); };
 
 export function buildWheel(B, lod) {
-  const id = styleOf(B), S = B.jant ? { ...ST[id], ...B.jant } : ST[id], r = B.r, h = B.rw / 2, rr = r * S.k, o = builder(), face = B.rimCol !== undefined ? [B.rimCol, S.face[1], S.face[2]] : S.face, side = S.side;
+  const sid = styleOf(B), S = B.jant ? { ...ST[sid], ...B.jant } : ST[sid], id = S.kur || S.sac ? sid : S.ben || sid, r = B.r, h = B.rw / 2, rr = r * S.k, o = builder(), face = B.rimCol !== undefined ? [B.rimCol, S.face[1], S.face[2]] : S.face, side = S.side;
   // jant kolları: [açı, a(t), en(t), xf(t), derinlik(t)] ; t 0 göbek → 1 ağız
-  const x1 = h * .84, rh = { gt: .066, rally: .078, mus: .072, yil: .07, kale: .078, sedan: .066 }[id] || .07, blades = [], B2 = (a, f) => blades.push({ a, r0: rh * .72, r1: rr - .011, n: 3, bv: .004, ...f }); let xh = h * .42;
+  const x1 = h * .84, rh = { gt: .066, rally: .078, mus: .072, yil: .07, kale: .078, sedan: .066 }[id] || S.rh || .07, blades = [], B2 = (a, f) => blades.push({ a, r0: rh * .72, r1: rr - .011, n: 3, bv: .004, ...f }); let xh = h * .42;
   if (id === 'gt') { xh = h * .36; const X = t => mix(xh, x1, t ** 1.55), Rk = .4; for (let i = 0; i < 10; i++) { const a = (i + (i % 2 ? -.13 : .13)) / 10 * TAU; if (lod) { B2(a, { n: 1, wd: t => mix(.013, .016, t), xf: X, dp: () => .03 }); continue; } B2(a, { r1: mix(rh * .72, rr - .011, Rk + .03), n: 2, wd: t => mix(.0125, .0098, t), xf: t => X(t * (Rk + .03)) - .001 * t, dp: () => .034 }); for (const s of [-1, 1]) B2(a, { r0: mix(rh * .72, rr - .011, Rk), of: t => s * (.03 + .096 * t ** .9), wd: t => .0062 + .003 * t * t, xf: t => X(Rk + (1 - Rk) * t) - .0008, dp: t => mix(.032, .024, t) }); } }
   if (id === 'rally') { xh = h * .34; for (let i = 0; i < 8; i++) B2(i / 8 * TAU, { n: lod ? 1 : 4, wd: t => .0135 + .0095 * (2 * t - 1) ** 2 + .004 * t, xf: t => mix(xh, x1 - .004, ss(t) * .75 + t * .25), dp: () => .036, bv: .006 }); }
   if (id === 'mus') { xh = h * .5; for (let i = 0; i < 5; i++) B2(i / 5 * TAU, { n: lod ? 1 : 5, r1: rr - .028, wd: t => mix(.031, .0215, t) + .006 * max(0, t - .8) * 5, xf: t => mix(xh, h * .28, t ** 1.5) + .01 * sin(t * PI), dp: t => mix(.045, .03, t), bv: .009 }); }
@@ -60,8 +61,9 @@ export function buildWheel(B, lod) {
   if (id === 'yil') { xh = h * .38; for (let i = 0; i < 5; i++) for (const s of lod ? [0] : [-1, 1]) B2(i / 5 * TAU, { n: lod ? 1 : 4, of: t => s * (.165 - .015 * t + .02 * t * t), wd: t => (lod ? .032 : .0115) + .004 * (2 * t - 1) ** 2, xf: t => mix(xh, x1, t ** 1.7), dp: t => mix(.04, .028, t), bv: .003 }); }
   if (id === 'kale') { xh = h * .5; const n = lod ? 11 : 22; for (let i = 0; i < n; i++) B2((lod ? i : i + (i % 2 ? -.2 : .2)) / n * TAU, { n: lod ? 1 : 3, wd: t => (lod ? 1.5 : 1) * (mix(.0072, .0085, t) + .004 * t ** 4), xf: t => mix(xh, x1, t ** 1.9) + .004 * sin(t * PI), dp: t => mix(.036, .024, t), bv: .003 }); }
   if (id === 'sedan') { xh = h * .5; for (let i = 0; i < 5; i++) for (const s of [-1, 1]) B2(i / 5 * TAU, { n: lod ? 1 : 3, of: t => s * mix(.2, .15, t), wd: t => mix(.0125, .0145, t), xf: t => mix(xh, x1, t ** 1.5) + .004 * sin(t * PI), dp: () => .028, bv: .004 }); }
+  xh = S.kur?.({ B2, lod, h, rr, rh, x1, mix, ss, TAU }) ?? xh;
   for (const b of blades) { const R = []; for (let i = 0; i <= b.n; i++) { const t = i / b.n, q = mix(b.r0, b.r1, t), a = b.a + (b.of ? b.of(t) : 0), w = b.wd(t), x = b.xf(t), d = b.dp(t), v = b.bv; R.push(lod ? [pt(x - d, q, -w * 1.1, a, .35), pt(x, q, -w, a), pt(x, q, w, a), pt(x - d, q, w * 1.1, a, .35)] : [pt(x - d, q, -w * 1.12, a, .3), pt(x - v, q, -w, a, .85), pt(x, q, -w + v, a), pt(x, q, w - v, a), pt(x - v, q, w, a, .85), pt(x - d, q, w * 1.12, a, .3)]); } o.sweep(R, f => f === (lod ? 1 : 2) ? face : side); }
-  const plate = id === 'suv' ? { n: 6, ra: .086, rb: rr - .045, rc: .147, hu: .031, hv: .024, x: q => h * .4 - .05 * max(0, (q - .1) / .1) ** 2 * .5, xr: h * .4 } : id === 'tof' ? { n: 8, ra: .076, rb: rr - .024, rc: .119, hu: .0165, hv: .0105, x: q => h * .5 + .012 * sin(min(1, max(0, (q - .072) / .075)) * PI) - .012 * max(0, (q - .125) / .03) } : id === 'truck' ? { n: 10, ra: .186, rb: rr - .034, rc: .226, hu: .025, hv: .022, x: q => h * .36 - max(0, q - .19) * .72 } : id === 'van' ? { n: 9, ra: .062, rb: rr - .03, rc: .135, hu: .026, hv: .019, x: q => h * .44 + .02 * sin(min(1, max(0, (q - .06) / .11)) * PI) } : null;
+  const plate = id === 'suv' ? { n: 6, ra: .086, rb: rr - .045, rc: .147, hu: .031, hv: .024, x: q => h * .4 - .05 * max(0, (q - .1) / .1) ** 2 * .5, xr: h * .4 } : id === 'tof' ? { n: 8, ra: .076, rb: rr - .024, rc: .119, hu: .0165, hv: .0105, x: q => h * .5 + .012 * sin(min(1, max(0, (q - .072) / .075)) * PI) - .012 * max(0, (q - .125) / .03) } : id === 'truck' ? { n: 10, ra: .186, rb: rr - .034, rc: .226, hu: .025, hv: .022, x: q => h * .36 - max(0, q - .19) * .72 } : id === 'van' ? { n: 9, ra: .062, rb: rr - .03, rc: .135, hu: .026, hv: .019, x: q => h * .44 + .02 * sin(min(1, max(0, (q - .06) / .11)) * PI) } : S.sac ? S.sac(h, rr) : null;
 
   if (lod) { // uzak model
     const s = 16, m = (r + rr) / 2; o.lathe([[-h * .3, 0, .5], [-h * .3, rr - .03, .5], [-h * .86, rr, .8]], DARK, s); o.lathe([[-h * .86, rr], [-h, m], [-h * .8, r], [h * .8, r], [h, m], [h * .88, rr]], [0x1b1b1c, 0, .85], s); o.lathe([[h * .88, rr], [h * .84, rr - .014], [h * .1, rr - .03, .35]], S.lip, s);

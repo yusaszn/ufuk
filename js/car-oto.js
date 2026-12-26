@@ -155,6 +155,7 @@ function parcalar(K, o) {
   add(box(1.4, .5, .012, 0, .62, .9), ...VO); add(box(1.4, .2, .012, 0, .55, E - .3), ...VO); add(cyl(.03, .03, 1.44, 8, 0, .29, ZR, 'x'), 0x0f1011, .7, .3); o.ek?.(K, { add, on, plate, dens, rr, box, cyl, lathe, raw });
 }
 
+export { gomlek, parcalar, cevre, KOL, T0, yB, yC }; // Ova 1.4 (car-ova.js) aynı gövdeyi kullanır
 // ---------- Taksi ----------
 const T_YAZI = [16, 12, 560, 150], T_ALT = [600, 12, 560, 120];
 const damali = (A, z0, z1, yf, h, n, sat = 2) => A.on('side', (g, k) => { for (const s of [0, 1]) { g.beginPath(); for (let r = 0; r < sat; r++) for (let i = 0; i < n; i++) { if ((i + r) % 2 !== s) continue; const a = lerp(z0, z1, i / n), b = lerp(z0, z1, (i + 1) / n), y = z => yf(z) - r * h; [[a, y(a)], [b, y(b)], [b, y(b) - h], [a, y(a) - h]].forEach((q, m) => { const e = A.Pt('side', [q])[0]; m ? g.lineTo(...e) : g.moveTo(...e); }); g.closePath(); } g.fillStyle = k ? 'rgb(0,87,0)' : s ? '#e9e8e2' : '#0d0e0f'; g.fill(); } });

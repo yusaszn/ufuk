@@ -1,5 +1,5 @@
 // 112 Ambulans: yüksek tavanlı panelvan. Sac gövde car.js/surface ile, giydirme ayrı çıkartma ağıyla, çakarlar tek ağla (view.tepe) çizilir
-import { THREE, U, std, rep, canvas, tex } from './gfx.js';
+import { THREE, U, std, rep, canvas, tex } from './gfx.js'; import { lerp, smooth } from './util.js';
 const E = 2.97, TRM = ['#121315', { rough: .72 }], AL = '#e2391a', MV = '#1450a8', TW = 1024;
 export const spec = {
   L: 5.94, zf: 1.97, zr: -1.67, r: .35, tr: .86, rw: .235, zn: 54, spokes: 6, wheelStyle: 'van', arch: 0, light: 'plain', box: 1, gap: .05, flare: .016, flareW: .26, roof: .905,
@@ -20,13 +20,13 @@ const D1 = [[1.33, 2.005], [1.505, 1.835], [1.515, 1.2], [1.505, .42], [.5, .42]
 const PEN = [[.2, 1.47], [.2, 2.03], [-.73, 2.03], [-.73, 1.47]], RP = s => [[s * .07, 1.42], [s * .76, 1.42], [s * .735, 2.06], [s * .07, 2.06]]; // buzlu camlar
 const VIZ = [[-.42, .735], [.42, .735], [.455, .935], [-.455, .935]], VAL = [[-.52, .325], [.52, .325], [.6, .475], [-.6, .475]], F1 = { xi: .485, ze: 2.4, lo: q => .75 + .1 * q ** 1.5, hi: q => .945 + .14 * q ** 1.1 }, ST = { xi: .805, ze: -2.885, lo: () => .98, hi: () => 1.62 };
 const dd = (x, y, w, h) => [[x - w / 2, y - h / 2], [x + w / 2, y - h / 2], [x + w / 2, y + h / 2], [x - w / 2, y + h / 2]];
-export function paintAtlas(A) {
+export function paintAtlas(A, sade = 0) {
   const { F } = A, ln = (z0, z1, y) => Array.from({ length: 16 }, (_, i) => { const z = z0 + (z1 - z0) * i / 15; return [z, typeof y === 'function' ? y(z) : y]; }), iz = z => Math.max(0, z - 1.7);
   // kuşak: turuncu kırmızı, altında ince mavi; önde kaputa doğru incelir
-  const y0 = z => .9 - iz(z) * .02, y1 = z => 1.185 - iz(z) ** 1.3 * .17; A.fill('side', [...ln(-3, 2.58, y0), [2.66, 1.0], ...ln(2.58, -3, y1)], AL, { rough: .3 }); A.fill('side', [...ln(-3, 2.44, .835), ...ln(2.44, -3, .868)], MV, { rough: .3 });
+  const y0 = z => .9 - iz(z) * .02, y1 = z => 1.185 - iz(z) ** 1.3 * .17; if (!sade) A.fill('side', [...ln(-3, 2.58, y0), [2.66, 1.0], ...ln(2.58, -3, y1)], AL, { rough: .3 }); if (!sade) A.fill('side', [...ln(-3, 2.44, .835), ...ln(2.44, -3, .868)], MV, { rough: .3 });
   A.fill('side', [[-3, .1], [3, .1], [3, .36], [-3, .36]], ...TRM); A.fill('side', [[3, .1], [2.36, .1], [2.36, .47], [3, .5]], ...TRM); A.fill('side', [[-3, .1], [-2.13, .1], [-2.13, .5], [-2.86, .62], [-3, .62]], ...TRM);
   // camlar
-  A.glass('side', KW, { r: .05, frit: .022, op: .6 }); A.glass('side', KQ, { r: .03, frit: .02, op: .6 }); A.fill('side', [[1.478, 1.32], [1.478, 1.81], [1.533, 1.75], [1.533, 1.32]], '#0a0b0c', { rough: .4 }); A.fill('side', PEN, '#0a0b0c', { rough: .5, r: .06, });
+  A.glass('side', KW, { r: .05, frit: .022, op: .6 }); A.glass('side', KQ, { r: .03, frit: .02, op: .6 }); A.fill('side', [[1.478, 1.32], [1.478, 1.81], [1.533, 1.75], [1.533, 1.32]], '#0a0b0c', { rough: .4 }); if (!sade) A.fill('side', PEN, '#0a0b0c', { rough: .5, r: .06, });
   // derzler, sac kalıpları
   A.seam('side', D1, { closed: 1, r: .03, w: .008 }); A.seam('side', [[.36, 2.31], [-2.94, 2.31]], { w: .007 }); A.sink('side', [[.36, 2.3], [-2.94, 2.3], [-2.94, 2.322], [.36, 2.322]], .22);
   const P = [[-1.08, 1.4], [-1.08, 2.24], [-2.78, 2.24], [-2.78, 1.4]]; A.sink('side', P, .14, { r: .08 }); A.on('side', (g, i) => { if (!i) return; A.poly(g, A.Pt('side', P), 22); g.strokeStyle = 'rgba(0,90,0,.3)'; g.lineWidth = 6; g.stroke(); });
@@ -36,10 +36,11 @@ export function paintAtlas(A) {
   for (const s of [1, -1]) A.seam('top', [[.5, s * .77], [-2.86, s * .77]], { w: .014 }); for (const z of [-.15, -.9, -1.65, -2.35]) A.on('top', (g, i) => { if (i) { A.poly(g, A.Pt('top', A.rr(.1, 1.2, .05, z, 0))); g.strokeStyle = 'rgba(0,90,0,.22)'; g.lineWidth = 6; g.stroke(); } });
   // ön yüz
   A.fill('fr', [[-1, .1], [1, .1], [1, .33], [-1, .33]], ...TRM); A.fill('fr', [[-.66, .3], [.66, .3], [.7, .5], [-.7, .5]], '#0d0e10', { rough: .6, r: .03 }); for (const s of [1, -1]) A.fill('fr', [[s * .56, .3], [s * .9, .34], [s * .9, .5], [s * .7, .52]], '#0d0e10', { rough: .6, r: .02 });
+  if (sade) { const { pt, c } = kose({ F, e: E, lerp, smooth }, 1, 1, F1), P = (a, b) => [F1.lo, F1.hi].flatMap((f, k) => Array.from({ length: 11 }, (_, i) => { const q = a + (b - a) * (k ? 10 - i : i) / 10; return pt(q, f(q) + k * .008, 0); })); for (const s of [1, -1]) A.fill('fr', P(0, c).map(p => [p[0] * s, p[1]]), '#15171a', { rough: .3 }); A.fill('side', P(c, 1).map(p => [p[2], p[1]]), '#15171a', { rough: .3 }); } // farın altı koyu: kıvrımda gövde rengi sızmasın
   A.hole('fr', VIZ, { r: .018 }); A.hole('fr', VAL, { r: .02 }); A.seam('fr', [[-.95, .668], [-.45, .68], [.45, .68], [.95, .668]], { w: .007 }); A.seam('fr', [[-.6, .972], [.6, .972]], { w: .008 });
   // arka yüz: iki kanat kapı, kuşak, buzlu cam, kara basamaklı tampon
-  A.fill('re', [[-1, .9], [1, .9], [1, 1.185], [-1, 1.185]], AL, { rough: .3 }); A.fill('re', [[-1, .835], [1, .835], [1, .868], [-1, .868]], MV, { rough: .3 }); A.fill('re', [[-1, .1], [1, .1], [1, .615], [-1, .615]], ...TRM);
-  for (const s of [1, -1]) { A.fill('re', RP(s), '#0a0b0c', { rough: .5, r: .05 }); A.seam('re', [[s * .795, .63], [s * .795, 1.6], [s * .775, 2.4], [0, 2.41]], { r: .06, w: .009 }); }
+  if (!sade) A.fill('re', [[-1, .9], [1, .9], [1, 1.185], [-1, 1.185]], AL, { rough: .3 }); if (!sade) A.fill('re', [[-1, .835], [1, .835], [1, .868], [-1, .868]], MV, { rough: .3 }); A.fill('re', [[-1, .1], [1, .1], [1, .615], [-1, .615]], ...TRM);
+  for (const s of [1, -1]) { A.fill('re', RP(s), '#0a0b0c', { rough: sade ? .06 : .5, r: .05 }); A.seam('re', [[s * .795, .63], [s * .795, 1.6], [s * .775, 2.4], [0, 2.41]], { r: .06, w: .009 }); }
   A.seam('re', [[0, .63], [0, 2.41]], { w: .012 }); A.sink('re', A.rr(.6, .17, .03, .4, .745), .4, { r: .02 });
 }
 // ---------- köşeyi dönen far/stop bandı (car-sivil.js'teki yöntemin aynısı)
@@ -55,31 +56,31 @@ const ayna = K => K.both(s => { const { F, box, rr, rings, plate } = K, z = 1.6,
 
 // ---------- çakar ve çıkartma ağları (parts kurar, takim araca takar)
 let SUS = null;
-export function parts(K) {
+export function parts(K, sade = 0) {
   const { F, add, both, box, cyl, on, plate, rr, dens, strip, lod, raw, bucket, } = K, KB = [0x101113, .62, .08], TX = [0x17181a, .8, .04], VO = [0x040405, .95, 0], CR = [0xb4babf, .22, .9], lev = (w, P, o = .01) => on(w, plate(dens(P, .06), o, .003));
   for (const { g } of K.out.T.slice()) { const p = g.attributes.position, n = g.attributes.normal, I = g.index; if (!I) continue; let d = 0; const yan = Math.abs(p.getX(0) - p.getX(1)) < 1e-4; for (let i = 0; i < p.count; i++) d += yan ? n.getX(i) * Math.sign(p.getX(i)) : p.getY(i) > F.wy + .1 ? -n.getY(i) : 0; if (d < 0) { const a = I.array; for (let i = 0; i < a.length; i += 3) { const t = a[i]; a[i] = a[i + 1]; a[i + 1] = t; } for (let i = 0; i < n.array.length; i++) n.array[i] *= -1; } } // davlumbaz yüzleri tekere baksın
   const cita = (w, a, b, h, d, n = 4) => { if (w === 'S') return K.mergeG([{ g: cita('L', a, b, h, d, n) }, { g: cita('R', a, b, h, d, n) }]); if (lod) n = 1; const l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l * h / 2, ny = (b[0] - a[0]) / l * h / 2, C = d < .004 ? [[-1, d], [1, d]] : [[-1, -.003], [-.86, d], [.86, d], [1, -.003]], m = C.length, P = [], I = []; for (let i = 0; i <= n; i++) for (const [k, o] of C) P.push(...K.at[w](a[0] + (b[0] - a[0]) * i / n + nx * k, a[1] + (b[1] - a[1]) * i / n + ny * k, o)); for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const q = i * m + j; I.push(q, q + m, q + 1, q + m, q + m + 1, q + 1); }
     const c = (m >> 1) - 1, A = K.at[w](a[0], a[1], 0), B = K.at[w](a[0], a[1], .02), yon = g => { const N = g.attributes.normal; return N.getX(c) * (B[0] - A[0]) + N.getY(c) * (B[1] - A[1]) + N.getZ(c) * (B[2] - A[2]); }; let g = raw(P, I); if (yon(g) < 0) { for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; } g = raw(P, I); } return g; };
   // --- ön: ızgara, farlar, tampon
   K.grille('fr', VIZ, { n: 0, d: .07 }); K.grille('fr', VAL, { n: 0, d: .08 }); for (let i = 0; i < 4; i++) { const y = .765 + i * .046, w = .405 + i * .009; add(strip('fr', [[-w, y], [w, y]], .016, .016, -.02), 0x15171a, .4, .3); } add(strip('fr', [[-.43, .943], [.43, .943]], .014, .012, .002), ...CR); add(strip('fr', [[-.4, .9], [.4, .9]], .008, .02, -.02), ...CR); for (const y of [.36, .4, .44]) add(strip('fr', [[-.53, y], [.53, y]], .011, .016, -.03), 0x1a1c1f, .5, .2);
-  both(s => { add(sar(K, s, 1, F1, 0, 1, .006), 0x15171a, .07, .25); add(sar(K, s, 1, F1, .16, .95, .01, .05, .8), 0x4b5259, .22, .85); mercek(K, s, F1, .24, .56, .058); mercek(K, s, F1, .5, .57, .066); K.led(sar(K, s, 1, F1, .03, .12, .017, .02, .97)); K.sig(s, sar(K, s, 1, F1, .2, .92, .014, .82, .95));
-    add(on('fr', bucket(dens(rr(.2, .075, .02, s * .735, .425), .05), .02)), 0x050506, .7, 0); K.ff(on('fr', plate(dens(rr(.15, .036, .012, s * .73, .425), .05), .008))); });
+  both(s => { const h = sade * .006; add(sar(K, s, 1, F1, 0, 1, .006 + h), 0x15171a, .07, .25); add(sar(K, s, 1, F1, .16, .95, .01 + h * .8, .05, .8), 0x4b5259, .22, .85); mercek(K, s, F1, .24, .56, .058, 0, .018 + h * 1.8); mercek(K, s, F1, .5, .57, .066, 0, .018 + h * 1.8); K.led(sar(K, s, 1, F1, .03, .12, .017 + h, .02, .97)); K.sig(s, sar(K, s, 1, F1, .2, .92, .014 + h, .82, .95));
+    const sx = sade ? .662 : .735, sw = sade ? .7 : 1; add(on('fr', bucket(dens(rr(.2 * sw, .075, .02, s * sx, .425), .05), .02)), 0x050506, .7, 0); K.ff(on('fr', plate(dens(rr(.15 * sw, sade ? .044 : .036, .012, s * (sade ? sx : .73), .425), .05), .008))); });
   add(strip('fr', [[-.8, .515], [-.45, .505], [.45, .505], [.8, .515]], .022, .012, .002), 0x0d0e10, .6, .05); K.plateF(.598);
   // --- yan: koruma çıtaları, kollar, ayna, basamak
   for (const [a, b] of [[1.495, .515], [.385, -.915], [-.945, -1.2], [-2.16, -2.84]]) add(cita('S', [a, .655], [b, .655], .092, .016, 3), 0x141517, .7, .04);
   add(on('S', bucket(dens(rr(.17, .058, .018, .665, 1.09), .05), .012)), 0x070809, .6, .1); add(on('S', plate(dens(rr(.18, .026, .012, .665, 1.098), .05), .026, .008)), 0x111214, .45, .1); ayna(K);
   if (!lod) K.wipers({ l: .78 }); both(s => add(box(.12, .035, .82, s * .93, .335, 1.0), ...TX));
   // sürgülü kapı (sağ): derz, ray, kol; solda depo kapağı
-  SK.forEach((p, i) => add(cita('R', p, SK[(i + 1) % 4], .0085, .0016, i % 2 ? 4 : 10), 0x070708, .85, 0)); add(cita('R', [-.95, 1.285], [-2.5, 1.285], .034, .006), 0x0b0c0d, .5, .3); add(cita('R', [-.96, 1.285], [-2.48, 1.285], .01, .012), 0x5a5f64, .3, .8); add(on('R', plate(dens(rr(.05, .2, .014, .3, 1.12), .05), .03, .008)), 0x111214, .45, .1); { const q = rr(.17, .17, .02, .25, 1.1, 1); q.forEach((p, i) => add(cita('L', p, q[(i + 1) % q.length], .006, .0016, 1), 0x1a0806, .8, 0)); }
+  SK.forEach((p, i) => add(cita('R', p, SK[(i + 1) % 4], .0085, .0016, i % 2 ? 4 : 10), 0x070708, .85, 0)); add(cita('R', [-.95, 1.285], [-2.5, 1.285], .034, .006), 0x0b0c0d, .5, .3); add(cita('R', [-.96, 1.285], [-2.48, 1.285], .01, .012), 0x5a5f64, .3, .8); add(on('R', plate(dens(rr(.05, .2, .014, .3, 1.12), .05), .03, .008)), 0x111214, .45, .1); { const q = rr(.17, .17, .02, .25, 1.1, 1); q.forEach((p, i) => add(cita('L', p, q[(i + 1) % q.length], .006, sade ? .0032 : .0016, sade ? 5 : 1), 0x1a0806, .8, 0)); }
   // --- arka: stoplar, menteşeler, kol, basamak, üçüncü stop
   both(s => { add(sar(K, s, -1, ST, 0, 1, .01), 0x33060a, .12, .1); const p = (a, b, o = .02) => sar(K, s, -1, { ...ST, xi: ST.xi + .012, ze: ST.ze - .01, lo: () => a, hi: () => b }, 0, 1, o); K.sig(s, p(1.47, 1.605)); K.tail(p(1.225, 1.45)); add(p(1.1, 1.205), 0xc6cbcf, .15, .3); K.rf(p(.995, 1.08));
     for (const y of [.78, 1.5, 2.2]) { add(cyl(.013, .013, .1, 8, s * .805, y, F.face(-1, .8, y) - .012), 0x15171a, .5, .3); add(lev('re', dd(s * .745, y, .12, .045), .012), 0x1a1c1f, .5, .3); }
     add(lev('re', dd(s * .55, .54, .2, .05), .012), 0x7c0a0c, .25, .2); });
   add(lev('re', rr(.05, .24, .012, -.055, 1.04), .024), 0x111214, .45, .1); add(box(1.2, .02, .13, 0, .612, -2.985), 0x1d1f22, .85, .1); for (let i = 0; i < 4 && !lod; i++) add(box(1.12, .006, .012, 0, .624, -2.945 - i * .03), 0x3a3d41, .6, .5); K.tail(lev('re', rr(.34, .026, .008, 0, 2.448), .014)); K.plateR(.745, undefined, .4);
   // --- tavan: klima kutusu, anten, alt takım
-  { const y = F.topY(-1.45, 0); K.paint(K.ex([[-1.86, y - .03], [-1.05, y - .03], [-1.1, y + .06], [-1.2, y + .105], [-1.72, y + .105], [-1.84, y + .07]], .82, .02)); if (!lod) { for (let i = 0; i < 6; i++) add(box(.6, .008, .024, 0, y + .106, -1.27 - i * .055), 0x0d0e10, .7, .1); add(cyl(.02, .028, .05, 8, .5, F.topY(.0, .5) + .02, .0), 0x101113, .6, .1); add(cyl(.004, .006, .62, 5, .5, F.topY(0, .5) + .34, -.02), 0x101113, .5, .2); } }
+  if (!sade) { const y = F.topY(-1.45, 0); K.paint(K.ex([[-1.86, y - .03], [-1.05, y - .03], [-1.1, y + .06], [-1.2, y + .105], [-1.72, y + .105], [-1.84, y + .07]], .82, .02)); if (!lod) { for (let i = 0; i < 6; i++) add(box(.6, .008, .024, 0, y + .106, -1.27 - i * .055), 0x0d0e10, .7, .1); add(cyl(.02, .028, .05, 8, .5, F.topY(.0, .5) + .02, .0), 0x101113, .6, .1); add(cyl(.004, .006, .62, 5, .5, F.topY(0, .5) + .34, -.02), 0x101113, .5, .2); } }
   add(box(1.5, .1, 4.3, 0, .4, .2), 0x070808, .9, .05); if (!lod) { K.exhaust(-.62, .3, .03, { len: .3, z: -2.72, c: 0x55585c }); for (const z of [spec.zf, spec.zr]) add(cyl(.05, .05, 1.35, 8, 0, .34, z, 'x'), 0x0a0b0c, .8, .2); }
-  if (lod) return;
+  if (lod || sade) return;
 
   // ===== çakarlar: L {g, c, f (öbek), m, r}. f: 1 sol öbek, 2 sağ öbek, 5 buzlu cam (gece içeriden ışık), 0 sönük parça; + .5 yakın LED
   const L = [], koy = (g, c, f = 0, m = 0, r = .16) => L.push({ g, c, f, m, r }), BL = 0x0a2f9e, KR = 0x9c0c10, LB = 0x9fc4ff, LK = 0xffb0a4;

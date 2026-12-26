@@ -1,6 +1,6 @@
 // Camın arkasından görünen iç mekân: tek geometri. uv = (pürüz, ışıma). Malzeme: cabinMat()
 import { THREE, std, rep } from './gfx.js';
-import { clamp, lerp, smooth } from './util.js';
+import { clamp, lerp, smooth } from './util.js'; import { dagit } from './arabalar.js';
 
 const { sin, cos, abs, min, max, PI, hypot, sign, sqrt } = Math, V = { add: (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], x: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], n: a => { const l = hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mix: (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)] };
 const LIN = {}, lin = h => LIN[h] || (LIN[h] = new THREE.Color(h).toArray()), PAY = .032; // gövde yüzeyine en az pay
@@ -22,7 +22,8 @@ const SET = {
   van: { s: 0x25272b, i: 0x43484f, d: 0x26282b, k: 0x303338, r: 0x7b7c7d, t: 0x565a5f, f: 0x17181a, j: 0x54483a },
   tir: { s: 0x2a2b2f, i: 0x6a6358, d: 0x2b2a2a, k: 0x46423d, r: 0x87817a, t: 0x8c877e, f: 0x18191a, j: 0x2f3f52 },
 };
-const kindOf = B => B.id && SET[B.id] ? B.id : B.truck ? 'tir' : B.ws[0] > .7 ? 'van' : B.box ? (B.lux ? 'kale' : 'suv') : max(...B.top.map(q => q[1])) < 1.28 ? 'gt' : B.L < 4.35 ? 'rally' : B.L < 4.7 ? 'sedan' : B.duck || B.light === 'at' ? 'yil' : 'mus';
+const TIP = {}, YR = {}; dagit(TIP, a => a.ic?.tip || 'sedan'); dagit(YR, a => ({ ...SET[a.ic?.tip || 'sedan'], ...a.ic?.renk })); // arabalar.js: kabin kalıbı ve kendi renkleri
+const kindOf = B => TIP[B.id] || (B.id && SET[B.id] ? B.id : B.truck ? 'tir' : B.ws[0] > .7 ? 'van' : B.box ? (B.lux ? 'kale' : 'suv') : max(...B.top.map(q => q[1])) < 1.28 ? 'gt' : B.L < 4.35 ? 'rally' : B.L < 4.7 ? 'sedan' : B.duck || B.light === 'at' ? 'yil' : 'mus');
 
 // Gövde kesiti ızgarası: W(z,y) iç yarı genişlik, H(z,x) iç tavan yüksekliği (paylı)
 function envelope(B, F) {
@@ -59,7 +60,7 @@ const limb = (a, b, c) => [a, V.mix(a, b, .5), V.mix(a, b, .86), V.mix(V.mix(a, 
 
 // Yerleşim: baş ön cam üst kenarının biraz gerisinde, boy tavana göre
 export function cabinLayout(B, F, id) {
-  const K = id && SET[id] ? id : kindOf(B), E = envelope(B, F), tr = B.truck, bx = B.box || K === 'van', sp = K === 'gt' || K === 'rally', hel = sp, ws = tr ? [2.6, 2.75] : B.ws, th = (tr ? 11 : K === 'gt' ? 31 : bx ? 13 : K === 'rally' ? 21 : 23) * PI / 180;
+  const K = TIP[id] || (id && SET[id] ? id : kindOf(B)), E = envelope(B, F), tr = B.truck, bx = B.box || K === 'van', sp = K === 'gt' || K === 'rally', hel = sp, ws = tr ? [2.6, 2.75] : B.ws, th = (tr ? 11 : K === 'gt' ? 31 : bx ? 13 : K === 'rally' ? 21 : 23) * PI / 180;
   const zh = tr ? 1.86 : min(ws[0] - .28, ws[1] - .8), xs = tr ? .6 : clamp((E.W(zh, E.belt(zh)) - .06) * .455, .34, .42), top = min(E.H(zh, xs) - (sp ? .025 : .05), tr ? 2.62 : E.belt(zh) + .5) - (K === 'rally' ? .05 : 0), hr = hel ? .142 : .122, floor = tr ? 1.25 : max(E.bot(0), E.bot(.6), E.bot(-.5)) + .055, hy = max(top - hr - .15 - .55 * cos(th), floor + .16), hz = zh + .55 * sin(th) - .035, sh = [xs, hy + .455 * cos(th), hz - .455 * sin(th)];
   const wh = { x: xs, y: sh[1] - (tr ? .2 : .13), z: sh[2] + .445, r: tr ? .215 : .178, tilt: (tr ? 42 : bx ? 28 : 21) * PI / 180 }, zR = min(wh.z + .13, ws[1] - .16), fw = tr ? 2.72 : min(ws[1] + .04, B.zf - B.r + .1), arch = tr ? 9 : B.zf - B.r - .05, kick = tr ? .78 : B.zr + B.r + .07;
   return { K, E, ws, th, zh, xs, top, floor, hip: [xs, hy, hz], sh, head: [xs, top - hr, hz - .55 * sin(th) + .035], wheel: wh, zR, yD: tr ? 2.0 : E.belt(zR) + .02, fw, arch, kick, bx, sp, hel, tr };
@@ -134,7 +135,7 @@ function shell(k, D, C, B) {
   const yt = min(yD - .1, E.H(fw, 0)); k.grid(1, 4, (u, v) => [(v * 2 - 1) * wx(fw, floor + .1), lerp(floor, yt, u), fw], C.f, [0, 0, -1], { r: .95 });
   const bt = K === 'gt' ? E.H(zE, .3) - .19 : K === 'van' ? E.H(zE, .4) - .1 : tr ? E.H(zE, .4) - .01 : min(E.belt(zE), E.H(zE, .4)); if (!box) k.grid(4, 6, (u, v) => { const y = lerp(gy(zE), bt, u); return [(v * 2 - 1) * Wt(zE, y), y, zE]; }, tr || K === 'van' ? C.k : C.f, [0, 0, 1], { r: .95 });
   // kapı içleri: kolçaklı kabartma
-  const za = tr ? 2.7 : min(ws[1] - .01, arch), zb = zE, hF = [0, .1, .3, .46, .54, .6, .7, .88, 1], hX = [.012, 0, .012, .02, .07, .066, .016, .004, .0], cz = []; const n0 = bol && !step ? 5 : 6, n1 = step ? 3 : 2; for (let i = 0; i <= n0; i++) cz.push(lerp(za, bol ? kick + .001 : zb, i / n0)); if (bol) for (let i = 0; i <= n1; i++) cz.push(lerp(kick - .02, zb, i / n1)); const nz = cz.length - 1; for (const e of [1, -1]) { k.grid(nz, 8, (u, v) => { const z = cz[Math.round(u * nz)], j = Math.round(v * 8), y0 = gy(z), y = lerp(y0, E.belt(z) + .005, hF[j]), f = smooth(0, .12, u) * smooth(1, .85, u); return [e * (Wt(z, y) - hX[j] * f), y, z]; }, (u, v) => { const j = Math.round(v * 8); return j > 1 && j < 5 ? C.k : j === 5 ? C.s : C.d; }, [-e, 0, 0], { r: .85 }); k.box(.012, .016, .1, [e * (E.W(zR - .16, E.belt(zR) - .1) - .022), E.belt(zR - .16) - .085, zR - .16], C.t, { b: 0, r: .25 }); }
+  const za = tr ? 2.7 : min(ws[1] - .01, arch), zb = zE, hF = [0, .1, .3, .46, .54, .6, .7, .88, 1], hX = [.012, 0, .012, .02, .07, .066, .016, .004, .0], cz = []; const n0 = bol && !step ? 5 : 6, n1 = step ? 3 : 2; for (let i = 0; i <= n0; i++) cz.push(lerp(za, bol ? kick + .001 : zb, i / n0)); if (bol) for (let i = 0; i <= n1; i++) cz.push(lerp(kick - .02, zb, i / n1)); const nz = cz.length - 1; for (const e of [1, -1]) { k.grid(nz, 8, (u, v) => { const z = cz[Math.round(u * nz)], j = Math.round(v * 8), y0 = gy(z), y = lerp(y0, E.belt(z) + .005, hF[j]), f = smooth(0, .12, u) * smooth(1, .85, u); let w = Wt(z, y); for (let q = 1, yc = y; w < .3 && q < 5; q++) w = Wt(z, yc -= .05); return [e * (w - hX[j] * f), y, z]; }, (u, v) => { const j = Math.round(v * 8); return j > 1 && j < 5 ? C.k : j === 5 ? C.s : C.d; }, [-e, 0, 0], { r: .85 }); k.box(.012, .016, .1, [e * (E.W(zR - .16, E.belt(zR) - .1) - .022), E.belt(zR - .16) - .085, zR - .16], C.t, { b: 0, r: .25 }); }
   // yan camın çevresi ve direkler (poligon dışı alan)
   const Wn = tr ? [[1.62, .03], [1.63, .56], [2.55, .56], [2.72, .03]] : B.win, wz = Wn.map(q => q[0]), lo = min(...wz), hi = max(...wz), up = z => { let m = 0; for (let i = 0; i < Wn.length; i++) { const a = Wn[i], b = Wn[(i + 1) % Wn.length]; if ((a[0] - z) * (b[0] - z) <= 0) m = max(m, abs(b[0] - a[0]) < 1e-4 ? max(a[1], b[1]) : lerp(a[1], b[1], (z - a[0]) / (b[0] - a[0]))); } return m; }, zf = tr ? 2.74 : ws[1] - .03, zr = tr ? .78 : max(B.rwz[0] + .06, -B.L / 2 + .12), Z = [zf, zr, lo, hi, ...wz].filter(z => z >= zr && z <= zf); for (let z = zr; z < zf; z += .17) Z.push(z); Z.sort((a, b) => a - b); const Q = Z.filter((z, i) => !i || z - Z[i - 1] > .012), pt = (z, u, e, d = 0) => { const s = E.S(z, 1 + u); let y = s[1]; for (let q = 0; q < 8 && E.W(z, y) < .05; q++) y -= .03; return [e * max(.02, E.W(z, y) - d), y, z]; };
   for (const e of [1, -1]) { k.grid(Q.length - 1, 2, (u, v) => { const z = Q[Math.round(u * (Q.length - 1))], a = z > lo && z < hi ? min(.97, up(z) + .02) : 0; return pt(z, lerp(a, 1, v), e); }, C.r, [-e, 0, 0], { r: .9 }); for (const z of B.pill || []) k.grid(1, 3, (u, v) => pt(z + (u - .5) * .1, v, e, .012), C.d, [-e, 0, 0], { r: .9 }); }
@@ -168,7 +169,7 @@ function rear(k, D, C, B, S) {
 export const KAB = {}; // iç kamera (ickam.js) için: yerleşim + parça sınırları (kabuk, torpido, sürücü koltuğu, yolcu koltuğu, arka, sürücü)
 // İç mekân. lod 1 → null. userData: { kind, driver, eye, head, seats, wheel, tris }
 export function cabin(B, F, lod = 0, id) {
-  if (lod) return null; const D = cabinLayout(B, F, id), C = SET[D.K], k = new Kit(D.E); { const n = [], q = () => n.push(k.L.reduce((t, e) => t + e.I.length, 0)); KAB[id || D.K] = { D, n }; const S = shell(k, D, C, B); q(); wheelAndDash(k, D, C); q(); for (const x of [D.xs, -D.xs]) { seat(k, D, C, x); q(); } rear(k, D, C, B, S); q(); driver(k, D, C); q(); }
+  if (lod) return null; const D = cabinLayout(B, F, id), C = YR[id] || SET[D.K], k = new Kit(D.E); { const n = [], q = () => n.push(k.L.reduce((t, e) => t + e.I.length, 0)); KAB[id || D.K] = { D, n }; const S = shell(k, D, C, B); q(); wheelAndDash(k, D, C); q(); for (const x of [D.xs, -D.xs]) { seat(k, D, C, x); q(); } rear(k, D, C, B, S); q(); driver(k, D, C); q(); }
   const y0 = D.floor, y1 = D.E.belt(0) + .12, G = k.done((y, n) => lerp(.42, 1, smooth(y0, y1, y)) * (.9 + .1 * n)); G.userData = { ...G.userData, kind: D.K, driver: D.hip, head: D.head, eye: [D.head[0], D.head[1] + .02, D.head[2] + .09], seats: [D.hip, [-D.xs, D.hip[1], D.hip[2]]], wheel: D.wheel, tris: G.index.count / 3 }; return G;
 }
 // uv.x pürüz, uv.y ekran ışıması

@@ -1,7 +1,7 @@
 // Sürücü kapısı: gövde ağları kapı çizgisinden kesilir, kesilen parça menteşesinde döner. Yalnız inip binerken kurulur, sonra asıl ağ geri konur
 import { THREE, std } from './gfx.js';
 import { clamp, lerp, smooth } from './util.js';
-import { KAB } from './cabin.js';
+import { KAB } from './cabin.js'; import { dagit } from './arabalar.js';
 const { abs, min, max } = Math;
 // kapı çevresi [z, y] (ön alttan saat yönünün tersine, dışbükey); y null: bel çizgisi, 'c': cam üst kenarı
 const CEV = {
@@ -19,7 +19,7 @@ const CEV = {
   amb: [[1.505, .42], [1.515, 1.2], [1.505, 1.83], [1.33, 2.0], [.5, 2.0], [.5, .42]],
   tir: [[2.32, .95], [2.32, 1.93], [2.2, 3.0], [1.32, 3.0], [1.32, .95]],
 };
-CEV.itf = [[3.62, 1.123], [3.62, 1.9], [3.62, 2.792], [2.61, 2.792], [2.61, 1.123]]; const MERK = { tir: 2.32, itf: 3.6 };
+CEV.itf = [[3.62, 1.123], [3.62, 1.9], [3.62, 2.792], [2.61, 2.792], [2.61, 1.123]]; const MERK = { tir: 2.32, itf: 3.6 }; dagit(CEV, a => a.kapi?.hat); dagit(MERK, a => a.kapi?.mil); // arabalar.js
 let ICM = null, KEN = null; const icM = () => ICM || (ICM = std({ color: 0x24262a, roughness: .9, metalness: 0, side: THREE.BackSide })), kenM = () => KEN || (KEN = std({ color: 0x1b1d20, roughness: .85, metalness: 0, side: THREE.DoubleSide })); export const kapiMal = () => [icM(), kenM()]; // önceden derlensin diye
 const HAZ = new WeakMap(); // ağ -> kesilmiş ağlar
 function kes(G, P, en, yan) { // P: [z, y] dışbükey çevre; en(z, y): gövde yarı eni. Döner: { kal, kap } aynı köşe havuzunu paylaşır

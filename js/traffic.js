@@ -8,7 +8,7 @@ const TY = { sedan: { m: 1400, L: 4.6, W: 1.82, comY: .5, H: 1.44 }, van: { m: 1
 export class Traffic {
   constructor(W, scene, city, n) {
     this.W = W; this.city = city; this.L = []; this.max = n; this.t = 0; this.im = {}; const cap = 30; this.M = new THREE.Matrix4(); this.M2 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.q2 = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.o = new THREE.Vector3(1, 1, 1); this.up = new THREE.Vector3(0, 1, 0);
-    for (const k in TY) { const G = getModel(k, 1), m = carMaterials(G, true), I = (g, mt, c = cap, sh = true) => { const q = new THREE.InstancedMesh(g, mt, c); q.frustumCulled = false; q.castShadow = sh; q.receiveShadow = true; q.count = 0; scene.add(q); return q; }; this.im[k] = { G, b: [I(G.body, m.body), I(G.trim, m.trim), I(G.paint, m.paint), I(G.head, m.head, cap, false), I(G.tail, m.tail, cap, false)], w: I(G.wheel, m.wheel, cap * 4) }; m.body.color.set(0xffffff); m.paint.color.set(0xffffff); }
+    for (const k in TY) { const G = getModel(k === 'van' ? 'tvan' : k, 1), m = carMaterials(G, true), I = (g, mt, c = cap, sh = true) => { const q = new THREE.InstancedMesh(g, mt, c); q.frustumCulled = false; q.castShadow = sh; q.receiveShadow = true; q.count = 0; scene.add(q); return q; }; this.im[k] = { G, b: [I(G.body, m.body), I(G.trim, m.trim), I(G.paint, m.paint), I(G.head, m.head, cap, false), I(G.tail, m.tail, cap, false)], w: I(G.wheel, m.wheel, cap * 4) }; m.body.color.set(0xffffff); m.paint.color.set(0xffffff); }
   }
   node(i, j) { return [CITY.x0 + i * CITY.p, CITY.z0 + j * CITY.p]; }
   extend(c) { // yeni yol noktaları üret

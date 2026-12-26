@@ -1,5 +1,5 @@
 // Motor (gerçek kayıt döngüleri: ses-veri.js; kayıt yoksa ya da çözülürken sentez), lastik, rüzgâr, çarpma sesleri ve küçük bir radyo
-import { clamp, lerp, smooth, rng } from './util.js';
+import { clamp, lerp, smooth, rng } from './util.js'; import { sesEk } from './arabalar.js';
 // n: silindir · bt: ateşleme frekansının ağırlığı · sq: ateşleme sırasında silindirin bağlı olduğu egzoz kolu · g2, d2: ikinci kolun payı ve gecikmesi (ms) · up, dn: egzoz darbesinin açılış ve sönüşü (ms)
 // hd, hr: başlık borusu gidiş-dönüşü (ms) ve yansıması · pp, pr: ana boru · df: parlaklık · lp: susturucu (Hz) · pk: gövde tınlamaları [Hz, kazanç, Q] · nz: akış hışırtısı
 // jt: çevrim oynaması · lo: rölanti aksaması · ck, cf: mekanik tıkırtı ve tınısı · sat: doygunluk · R: katman devirleri · red: devir sınırı · vol, pop, tu (turbo), bv (tahliye), hw (emme)
@@ -15,11 +15,13 @@ export const ENG = {
 // kayıt türleri: üç ayrı V8 (v8, v8b, v8k), dört silindirli eski dizel (i4d) ve yeni dizel (tdi). Sentez karşılıkları aynı aileden.
 ENG.v8b = { ...ENG.v8, red: 7200 }; ENG.v8k = { ...ENG.v8, red: 6200 }; ENG.v8d.dz = 1; ENG.i4d = { ...ENG.v8d, n: 4, sq: '0110', tu: .25, bv: .1, vol: .62, kb: [420, 5.5, 'lowshelf'] }; ENG.i4k = { ...ENG.i4, tu: 0, bv: 0, pop: .3, lo: .26, red: 6300, vol: .88, lp: 5000, kb: [1250, 5, 'peaking'], kay: 'i4' }; /* karbüratörlü 1.6: i4 kaydı, turbosuz, çatlak */ ENG.tdi = { ...ENG.v8d, n: 4, sq: '0110', red: 4800, tu: .55, vol: .8, kb: [2300, 7, 'peaking'] };
 // kb: kayda gövde vurgusu [Hz, dB] (arazi aracı tok, kamyonet takırtılı)
+sesEk(ENG); // arabalar.js: arabaların kendi motor sesi
 const V8 = [[700, 'v8k'], [750, 'v8b'], [800, 'v8']]; // aynı ses adını paylaşan araçların kaydı rölantiden ayrılır
 let NZ; const noise = () => { if (NZ) return NZ; const r = rng(77); NZ = new Float32Array(65536); for (let i = 0; i < 65536; i++) NZ[i] = r() * 2 - 1; return NZ; };
 const sat = x => { if (x > 3) return 1; if (x < -3) return -1; const q = x * x; return x * (27 + q) / (27 + 9 * q); };
 // Tek katman: egzoz darbeleri → başlık borusu → ana boru → ağızdan yayılım → gövde tınlaması. Döngü tam sayıda çevrimdir, süzgeçler kuyruğu önden çalarak ısınır, ek yeri duyulmaz.
 export function synth(E, rpm, sr, cyc, sd, hot) {
+  if (E.sn) return E.sn(E, rpm, sr, cyc, hot); // elektrik motoru
   const n = Math.round(sr * 120 / rpm * cyc), per = n / cyc, ms = sr / 1000, x = new Float32Array(n), ck = new Float32Array(n), Z = noise(), R = rng(sd), R2 = rng(sd + 50 + (hot ? 1 : 0)), u = clamp((rpm - E.R[0]) / (E.red - E.R[0]), 0, 1), OS = 4;
   const up = E.up * ms * (hot ? 1 : 2.1), dn = Math.min(E.dn * ms, per * .075) * (hot ? 1 : 1.35), len = Math.min(per * .3, dn * 7 + up * 4) | 0, m = len * OS, tb = new Float32Array(m + 1); for (let i = 0; i < m; i++) { const t = i / OS, e = 1 - i / m; tb[i] = ((1 - Math.exp(-t / up)) * Math.exp(-t / dn) + (hot ? .14 : .26) * Math.sin(Math.PI * i / m) ** 2) * Math.min(1, e * 5); }
   const lo = E.lo * (1 - u) ** 3 * (hot ? .5 : 1), jt = E.jt * (1 - .6 * u) * (hot ? 1 : 1.5), nz = E.nz * (hot ? 1 : .8) * (1 - .35 * u), cg = new Float32Array(E.n); for (let j = 0; j < E.n; j++) cg[j] = 1 + (R() - .5) * jt;
@@ -103,7 +105,7 @@ export class Audio {
       const cab = 1 - .55 * (o.cab || 0), Lc = 1 - L; S(e.gl.gain, Math.sqrt(L) * (.72 + .28 * L), .035); S(e.gc.gain, Lc ** .8 * .74, .035); const of = lerp(e.L[j].o, e.L[j + 1].o, f); // kayıtlar kendi tınısını taşır: süzgeç daha açık, ayrı gaz kesik kaydı varsa o da
       S(e.lp.frequency, (e.rc ? 2600 + r * .7 + L * E.lp * 1.3 : 900 + r * .38 + L * (1200 + E.lp * (.4 + .45 * u))) * cab, .04); S(e.lc.frequency, (E.ck > 1 ? 4200 : 650 + r * .3 + E.lp * .12 + of * (1700 + r * .35)) * cab, .05); S(e.ib.frequency, 260 + r * E.n / 120 * 1.5, .04); S(e.gi.gain, E.hw * L * L * u * (e.rc ? .4 : 1), .05);
       S(e.ld.gain, lim ? .82 : 0, .01); if (lim && t > (this.nl || 0)) { this.nl = t + .09 + Math.random() * .16; this.pop(.5 * Math.max(.35, E.pop)); }
-      S(e.eg.gain, on * E.vol * .62 * (.46 + .54 * L) * (this.trk ? .96 + .1 * u : .82 + .34 * u) * (cut ? .6 : 1) * (1 - .25 * (o.cab || 0)), cut ? .014 : .045);
+      S(e.eg.gain, on * E.vol * (E.sn ? Math.min(1, u * 14 + L * .1) : 1) * .62 * (.46 + .54 * L) * (this.trk ? .96 + .1 * u : .82 + .34 * u) * (cut ? .6 : 1) * (1 - .25 * (o.cab || 0)), cut ? .014 : .045);
       // gaz kesilince: turbo tahliyesi ve egzoz çıtırtısı
       const lift = L < .22 && this.lf > .5; this.lf = lift ? 0 : this.lf + (L - this.lf) * Math.min(1, dt * 7); if (lift && on) { if (E.bv && this.spool > .4) this.blow(this.spool * E.bv); if (E.pop && u > .42 && !cut) for (let i = 0, n = 2 + Math.random() * 6 * E.pop * u | 0, a = .1; i < n; i++, a += .04 + Math.random() * .16) this.pop(E.pop * (.3 + Math.random() * .6) * u, a); }
       if (on && E.pop && L < .1 && u > .5 && Math.random() < dt * 2.2 * E.pop) this.pop(E.pop * (.15 + Math.random() * .4));

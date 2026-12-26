@@ -51,7 +51,7 @@ class Yol {
 // ---------- sürücü: yolu izler, trafikten kaçınır, kenara çeker, kaçar ----------
 class Surucu {
   constructor(J, ty, renk) {
-    const m = OLCU[ty], s = { m: m[0], L: BODY[ty]?.L || m[1], W: m[2], comY: m[3], H: m[4] }; this.J = J; this.M = J.M; this.T = J.M.C.traffic; this.y = J.yol; this.ty = ty; this.rn = renk; this.pl = plaka(); this.ad = `${renk[0]} ${TIPAD[ty]}`; this.mod = 'park'; this.kac = 0; this.kat = 1; this.off = this.ov = this.offT = this.oy = 0; this.eng = 1e9; this.pt = 0; this.sav = 0; this.bek = 0; this.durdu = 0; this.E = []; this.al = 3; this.fr = 2.8; this.iv = 2.6; this.iz = [null, null];
+    const m = OLCU[ty], s = { m: m[0], L: BODY[ty === 'van' ? 'tvan' : ty]?.L || m[1], W: m[2], comY: m[3], H: m[4] }; this.J = J; this.M = J.M; this.T = J.M.C.traffic; this.y = J.yol; this.ty = ty; this.rn = renk; this.pl = plaka(); this.ad = `${renk[0]} ${TIPAD[ty]}`; this.mod = 'park'; this.kac = 0; this.kat = 1; this.off = this.ov = this.offT = this.oy = 0; this.eng = 1e9; this.pt = 0; this.sav = 0; this.bek = 0; this.durdu = 0; this.E = []; this.al = 3; this.fr = 2.8; this.iv = 2.6; this.iz = [null, null];
     this.c = { po: this, id: 1e5 + (R01() * 1e4 | 0), ty, s, I: { y: s.m * (s.L ** 2 + s.W ** 2) / 12 }, pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, av: { x: 0, y: 0, z: 0 }, fw: { x: 0, y: 0, z: 1 }, n: { x: 0, y: 1, z: 0 }, v: 0, yaw: 0, dyn: 0, spin: R01() * 6, sa: 0, br: 0, sn: 0, tr: true, tut: 1, end: true, pts: [], Q: [], m: 0, u: 0, wh: 1, kc: 0, lt: 0, l: 0, col: new THREE.Color(renk[1]) };
   }
   koy(x, z, y, yaw) { const c = this.c; c.pos.x = x; c.pos.z = z; c.pos.y = y + c.s.comY; c.yaw = yaw; c.fw.x = sin(yaw); c.fw.z = cos(yaw); this._zemin(y); c._n = null; this.J.SL.push(this); this.gor(); return this; }
@@ -102,7 +102,7 @@ class Surucu {
 // ---------- görev ----------
 MESLEK.push({ id: 'polis', ad: 'Polis', alt: 'Devriye gez, çağrılara yetiş', arac: 'pol', renk: '#4da3ff', kur(C, M) {
   const W = M.W, P = M.P, T = C.traffic, S = C.snd, IZ = !!W.izmit, dok = () => C.touch?.(), SL = [], J = { M, SL, yol: null, vurdu: null }; let A = null, hal = 'bos', torba = [], kaza = null, od = null, ortak = null, onc = '', cag = 0;
-  const sev = () => M.sev, zam = () => 1 + (M.sev - 1) * .07, tipler = () => Object.keys(T.im || {}).filter(k => OLCU[k] && BODY[k]), siz = (x, z) => hypot(P.pos.x - x, P.pos.z - z), yer = (n, u, v) => ({ x: n.x + n.fx * u - n.fz * v, z: n.z + n.fz * u + n.fx * v });
+  const sev = () => M.sev, zam = () => 1 + (M.sev - 1) * .07, tipler = () => Object.keys(T.im || {}).filter(k => OLCU[k] && BODY[k === 'van' ? 'tvan' : k]), siz = (x, z) => hypot(P.pos.x - x, P.pos.z - z), yer = (n, u, v) => ({ x: n.x + n.fx * u - n.fz * v, z: n.z + n.fz * u + n.fx * v });
   const telsiz = (t, sn = 4.4) => { S.hiss(.1, .09, 2600); S.tone(1420, 1420, .05, .05, 'square', .04); S.tone(1060, 1060, .06, .05, 'square', .11); S.hiss(.22, .05, 1900, .17); C.toast('Merkez: ' + t, sn); };
   const yeniArac = (ty, rn) => { const L = tipler(); return new Surucu(J, ty || sec(L), rn || sec(RENK)); };
   // yolda giden hedef araç: oyuncunun ilerisinde, görüş dışında yola çıkar
