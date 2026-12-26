@@ -97,6 +97,6 @@ export default function (KAR_, C) {
   pan('olustur', 'olustur'); pan('berber', 'berber'); pan('giyim', 'giyim');
   KAR.kanca('kamera', (dt, p) => X && (p === 'olustur' || p === 'berber' || p === 'giyim') ? X.kamera(dt) : false);
   // ilk başlangıç: karakter bitmeden başka ekran kalmaz (arkadaş odası arkada bağlanır, harita değişimi serbest)
-  const lobi = C.panel() === 'lobby'; /* kodlu davet linkiyle geldi: karakterden sonra lobi açılır */ let bk = 0; const bekci = dt => { if (GY?.DURUM.sahne || C.panel() === 'olustur') { bk = 0; return; } if ((bk += dt) > .15) { bk = 0; KAR.ac('olustur', { lobi }); } };
+  const lobi = C.panel() === 'lobby'; /* kodlu davet linkiyle geldi: karakterden sonra lobi açılır */ let bk = 0; const bekci = dt => { if (GY?.DURUM.sahne || C.panel() === 'olustur' || C.panel() === 'hesap') { bk = 0; return; } if ((bk += dt) > .15) { bk = 0; KAR.ac('olustur', { lobi }); } };
   if (!KAR.basladi) KAR.ac('olustur', { lobi }); KAR.on('basladi', () => { son = -999; menuYaz(); });
 }

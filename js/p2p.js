@@ -11,7 +11,7 @@ const kova = (h, b) => { let j = b, t = sn(); return () => { const n = sn(); j =
 
 // ---------- küçük MQTT 3.1.1 istemcisi (QoS 0) ----------
 const paket = (t, ...P) => { let n = 0; for (const p of P) n += p.length; const L = []; let k = n; do { L.push(k & 127 | (k > 127 ? 128 : 0)); k >>= 7; } while (k); const o = new Uint8Array(1 + L.length + n); o[0] = t; o.set(L, 1); let i = 1 + L.length; for (const p of P) { o.set(p, i); i += p.length; } return o; }, iki = n => [n >> 8, n & 255], yazi = s => { const b = enc.encode(s); return [...iki(b.length), ...b]; };
-class Araci {
+export class Araci {
   // o: { konu: Set, vasiyet: [konu, veri], degis(), mesaj(konu, veri) }
   constructor(url, o) { this.url = url; this.ad = url.split('/')[2]?.slice(0, 40); this.o = o; this.acik = false; this.den = 0; this.sira = 0; this.bagla(); }
   bagla() {
@@ -24,17 +24,17 @@ class Araci {
   yolla(b) { if (this.w?.readyState === 1 && this.w.bufferedAmount < 60000) try { this.w.send(b); } catch { } }
   abone(k) { if (k.length) this.yolla(paket(130, iki(this.sira = this.sira % 60000 + 1), ...k.map(x => [...yazi(x), 0]))); }
   cik(k) { this.yolla(paket(162, iki(this.sira = this.sira % 60000 + 1), yazi(k))); }
-  yayinla(k, v) { if (this.acik) this.yolla(paket(48, yazi(k), v)); }
+  yayinla(k, v, kal) { if (this.acik) this.yolla(paket(kal ? 49 : 48, yazi(k), v)); } // kal: aracı mesajı saklar
   // uyku ya da ağ değişiminden sonra: 4 sn içinde yanıt yoksa yeniden bağlan
   yokla() { this.den = 0; const w = this.w; if (!w) return this.bagla(); if (!this.acik) return; const t = sn(); this.yolla(new Uint8Array([192, 0])); setTimeout(() => { if (this.w === w && this.son < t) { this.kop(w); this.den = 0; this.bagla(); } }, 4000); }
   al(d) {
     const n = sn(), w = this.w; this.son = n; if (n - this.sayT > 1) { this.say = 0; this.sayT = n; } if ((this.say += d.length) > 400000) return this.kop(); // taşkın: bu aracıyı bir süre bırak
     if (this.b.length) { const o = new Uint8Array(this.b.length + d.length); o.set(this.b); o.set(d, this.b.length); this.b = o; } else this.b = d;
     while (this.w === w && this.b.length > 1) {
-      const b = this.b; let n = 0, i = 1, k = 1, c; do { if (i >= b.length) return; if (i > 4) return this.kop(); c = b[i++]; n += (c & 127) * k; k *= 128; } while (c & 128); if (n > 70000) return this.kop(); if (b.length < i + n) return; const g = b.subarray(i, i + n), t = b[0] >> 4; this.b = b.subarray(i + n);
+      const b = this.b; let n = 0, i = 1, k = 1, c; do { if (i >= b.length) return; if (i > 4) return this.kop(); c = b[i++]; n += (c & 127) * k; k *= 128; } while (c & 128); if (n > (this.o.en || 70000)) return this.kop(); if (b.length < i + n) return; const g = b.subarray(i, i + n), t = b[0] >> 4; this.b = b.subarray(i + n);
       if (t === 2) { if (g[1]) return this.kop(); this.abone([...this.o.konu]); clearInterval(this.tp); this.tp = setInterval(() => { if (sn() - this.son > 70) this.kop(); else this.yolla(new Uint8Array([192, 0])); }, 25000); }
       else if (t === 9) { if (!this.acik && g[2] < 3) { this.acik = true; this.den = 0; clearTimeout(this.tz); this.o.degis(this); } }
-      else if (t === 3 && !(b[0] & 1) && g.length > 2) { const L = g[0] << 8 | g[1], q = b[0] & 6 ? 2 : 0; if (L < 200 && g.length > 2 + L + q && g.length - L < MQ_EN) this.o.mesaj(dec.decode(g.subarray(2, 2 + L)), g.slice(2 + L + q)); }
+      else if (t === 3 && (this.o.kal || !(b[0] & 1)) && g.length > 2) { const L = g[0] << 8 | g[1], q = b[0] & 6 ? 2 : 0; if (L < 200 && g.length > 2 + L + q && g.length - L < (this.o.en || MQ_EN)) this.o.mesaj(dec.decode(g.subarray(2, 2 + L)), g.slice(2 + L + q)); }
     }
   }
   kapat() { this.bit = true; clearTimeout(this.tk); this.yolla(new Uint8Array([224, 0])); this.kop(); }

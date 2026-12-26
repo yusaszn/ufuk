@@ -68,9 +68,9 @@ const adTemiz = s => String(s ?? '').replace(/[<>\u0000-\u001f]/g, '').slice(0, 
 // başka yerden gelen kayıt (ilerleme kodu, öbür sekme): yalnız taşınan alanlar, temizlenmiş
 const suz = (h, D) => { const v = JSON.parse(JSON.stringify(D)); for (const k of TASI) if (typeof h[k] === typeof v[k] && h[k] !== null) v[k] = h[k]; v.kar = dogrula(v.kar); temizle(v, D); return v; };
 // ---------- ek dosyalar ----------
-const MODUL = ['ev', 'esya', 'baslangic', 'telefon', 'galeri', 'modifiyeci', 'can', 'market', 'silah', 'silahci', 'yaris', 'petyik', 'davet', 'yarislobi', 'davet-harita', 'yumruk', 'heli', 'cete', 'ortakgorev'], YUKLU = [];
-const TASI = ['kar', 'yuk', 'mes', 'xp', 'boards', 'best', 'rad', 'col', 'mod', 'par', 'ses', 'gor', 'plate', 'nick', 'led', 'kir', 'trl', 'seen'];
-let SV = null, D0 = null, K = dogrula(null), kuyruk = null; const DIN = new Map(), KAN = { kare: [], tus: [], girdi: [], kamera: [], saat: [] }, PAN = new Map(), KOY = new Map();
+const MODUL = ['hesap', 'ev', 'esya', 'baslangic', 'telefon', 'galeri', 'modifiyeci', 'can', 'market', 'silah', 'silahci', 'yaris', 'petyik', 'davet', 'yarislobi', 'davet-harita', 'yumruk', 'heli', 'cete', 'ortakgorev', 'yonetici'], YUKLU = [];
+export const TASI = ['kar', 'yuk', 'mes', 'xp', 'boards', 'best', 'rad', 'col', 'mod', 'par', 'ses', 'gor', 'plate', 'nick', 'led', 'kir', 'trl', 'seen'];
+let SV = null, D0 = null, K = dogrula(null), kuyruk = null; const DOG = new Map(), DIN = new Map(), KAN = { kare: [], tus: [], girdi: [], kamera: [], saat: [] }, PAN = new Map(), KOY = new Map();
 const yay = (ne, e) => { if (kuyruk) { kuyruk.push([ne, e]); return; } for (const f of [...DIN.get(ne) || []]) try { f(e); } catch (x) { console.error('kariyer olayı ' + ne, x); } };
 const kancala = (ad, ...a) => { const L = KAN[ad]; for (let i = L.length - 1; i >= 0; i--) { const f = L[i]; try { const r = f(...a); if (r) return r; } catch (x) { console.error('kanca ' + ad, x); if ((f.kotu = (f.kotu || 0) + 1) > 3) L.splice(i, 1); } } }; // üst üste hata veren kanca sökülür
 export const KAR = {
@@ -88,12 +88,12 @@ export const KAR = {
   kaydet() { this._bek = 1; this.C?.save(); }, simdiYaz() { this._bek = 0; return this.C ? this.C.simdiYaz() : false; }, _birak() { if (this._bek) this.simdiYaz(); }, // _birak: sayfa kapanırken bekleyen kayıt yazılır
   // ---------- iki sekme ----------
   // Her yazılan kayıt bir numara alır (ufuk1n). Numara bu sekmenin bildiği değilse öbür sekmede oynanmış: onun parası, arabaları, parçaları geçerlidir, bu sekme üstüne yazmaz
-  no: '', bak_() { if (this.deneme) return false; const n = al('ufuk1n'); if (n === this.no) return false; this.no = n; try { return this.esitle_(JSON.parse(al('ufuk1'))); } catch (e) { console.warn('öbür sekme', e?.message); return false; } },
-  yazildi_() { const n = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); try { localStorage.setItem('ufuk1n', n); this.no = n; if (K.b) localStorage.setItem('ufuk1k', JSON.stringify(SV.kar)); } catch { } try { sessionStorage.removeItem('ufuk1y'); } catch { } },
+  no: '', dur_: 0, hs_: null, bak_() { if (this.deneme) return false; if (this.dur_) return true; /* hesap öbür cihazda açık: buradan yazılmaz */ const n = al('ufuk1n'); if (n === this.no) return false; this.no = n; try { return this.esitle_(JSON.parse(al('ufuk1'))); } catch (e) { console.warn('öbür sekme', e?.message); return false; } },
+  yazildi_() { const n = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); try { localStorage.setItem('ufuk1n', n); this.no = n; if (K.b) localStorage.setItem('ufuk1k', JSON.stringify(SV.kar)); } catch { } try { sessionStorage.removeItem('ufuk1y'); } catch { } this.hs_?.(); },
   yazilmadi_() { try { sessionStorage.setItem('ufuk1y', JSON.stringify(SV)); } catch { } /* depo dolu: yenileyince buradan okunur */ if (this.uy_ || !K.b || this.C?.mode() !== 'play') return; this.uy_ = 1; this.C.toast('Bu tarayıcı kayıt tutamıyor. Ayarlar, İlerlemeyi taşı bölümünden kodunu al', 7); },
-  esitle_(h) {
+  esitle_(h, yazi = 'Öbür sekmedeki ilerlemen alındı') {
     if (!nes(nes(h).kar).b) return false; const v = suz(h, D0), C = this.C, id = SV.car, im = o => JSON.stringify([o.mod[id], o.par[id], o.ses[id], o.col[id], o.plate, o.kar.a[id]?.x]), oz = () => [this.para, this.arabalar.join()].join(), a = im(SV), e = oz(); if (C && this._p && C.mode() === 'menu') C.open('menu');
-    for (const k of TASI) SV[k] = v[k]; K = SV.kar; if (!C) return true; if (!this.od) { if (!this.var(id)) this._gec(K.i); else { K.i = id; if (im(SV) !== a) this._gec(id); } } try { this.es?.oku?.(); } catch (x) { console.error(x); } this.menu(); if (oz() !== e) C.toast('Öbür sekmedeki ilerlemen alındı', 3); return true;
+    for (const k of TASI) SV[k] = v[k]; K = SV.kar; for (const [a, f] of DOG) this.depo(a, f); if (!C) return true; if (!this.od) { if (!this.var(id)) this._gec(K.i); else { K.i = id; if (im(SV) !== a) this._gec(id); } } try { this.es?.oku?.(); } catch (x) { console.error(x); } this.menu(); if (yazi && oz() !== e) C.toast(yazi, 3); return true;
   },
   islem(f) {
     if (kuyruk) return f() !== false; this.bak_(); const A = ['kar', 'yuk', 'col', 'mod', 'par', 'ses', 'led', 'plate', 'gor', 'kir'], y = JSON.stringify(A.map(k => SV[k])), od = this.od; let ok = false; kuyruk = []; try { ok = f() !== false; } catch (e) { console.error('kariyer işlemi', e); } const q = kuyruk; kuyruk = null;
@@ -155,7 +155,7 @@ export const KAR = {
   radar(y) { if (y) this.kazan(radarOdul(y), 'Radar rekoru'); }, pano() { this.kazan(PANO, 'XP panosu'); this.say('pano'); },
   // ---------- sayaç, depo, olay, kayıt noktaları ----------
   say(ad, n = 1) { K.c[ad] = min(EN, (K.c[ad] || 0) + n); this.kaydet(); return K.c[ad]; }, sayac(ad) { return K.c[ad] || 0; },
-  depo(ad, dog) { if (!AD.test(ad)) return {}; if (dog) { let o; try { o = dog(nes(K.x[ad])); } catch (e) { console.warn('depo ' + ad, e); o = dog({}); } K.x[ad] = nes(o); } return K.x[ad] ||= {}; },
+  depo(ad, dog) { if (!AD.test(ad)) return {}; if (dog) { DOG.set(ad, dog); let o; try { o = dog(nes(K.x[ad])); } catch (e) { console.warn('depo ' + ad, e); o = dog({}); } K.x[ad] = nes(o); } return K.x[ad] ||= {}; },
   on(ne, f) { if (!DIN.has(ne)) DIN.set(ne, new Set()); DIN.get(ne).add(f); return () => DIN.get(ne).delete(f); }, yay,
   kanca(ad, f) { KAN[ad].push(f); return () => { const i = KAN[ad].indexOf(f); if (i >= 0) KAN[ad].splice(i, 1); }; },
   koy(ad, o) { KOY.set(ad, o); this.menu(); }, al(ad) { return KOY.get(ad); },
@@ -193,7 +193,7 @@ export const KAR = {
       return { ok: true, veri: v, ozet: { ad: v.nick || 'Adsız', para: v.yuk.p, araba: Object.keys(v.kar.a).filter(var_).length, seviye: (v.xp / 2000 | 0) + 1 } };
     } catch (e) { console.warn('ilerleme kodu', e?.message); return { ok: false, neden: 'Kod okunamadı' }; }
   },
-  kodYukle(v) { const e = {}; for (const k of TASI) { e[k] = SV[k]; } try { sessionStorage.setItem('ufukGeri', JSON.stringify(e)); } catch { } return this._koyYukle(v); },
+  kodYukle(v) { const e = {}; for (const k of TASI) { e[k] = SV[k]; } try { localStorage.setItem('ufukGeri', JSON.stringify({ ...e, _t: Date.now(), _ad: 'Bu cihazdaki' })); } catch { } return this._koyYukle(v); },
   _koyYukle(v) { for (const k of TASI) if (v[k] !== undefined) SV[k] = v[k]; K = SV.kar; SV.car = K.i; if (!this.simdiYaz()) { this.C.toast('Bu cihaz kaydı tutamıyor', 4); return false; } location.reload(); return true; },
   // ---------- kuruluş ----------
   hazir: typeof document === 'undefined' ? Promise.resolve() : Promise.all(MODUL.map(ad => import(`./${ad}.js`).then(m => { YUKLU.push([ad, m]); }, e => { console.warn('ek dosya ' + ad + ': ' + e?.message); }))),
@@ -204,7 +204,7 @@ export const KAR = {
   },
   _tasi() { // Ayarlar: ilerlemeyi başka cihaza taşı
     const { el, snd } = this.C, S = document.getElementById('set'), k = el('div'); k.id = 'tasi'; const r = document.getElementById('fs')?.parentNode; r ? r.after(k) : S.append(k); const ciz = (...a) => { k.textContent = ''; k.append(el('h3', '', 'İlerlemeyi taşı'), ...a); }, dug = (t, f, c = 'btn g') => { const b = el('button', c, t); b.onclick = () => { snd.click(); f(b); }; return b; }, sat = (...a) => { const d = el('div', 'row'); d.append(...a); return d; }, alan = (v, ro) => { const t = el('textarea'); t.value = v; t.readOnly = !!ro; t.rows = 3; t.spellcheck = false; t.setAttribute('aria-label', 'İlerleme kodu'); t.onfocus = () => ro && t.select(); return t; };
-    const ana = (not) => { let g = null; try { g = JSON.parse(sessionStorage.getItem('ufukGeri') || 'null'); } catch { } ciz(el('p', '', not || 'Paran, arabaların ve görevlerin bir kodla telefondan bilgisayara ya da tersine geçer.'), sat(dug('Kodu al', al), dug('Kod gir', gir))); if (g?.kar) k.append(dug('Önceki ilerlemeye dön', () => { try { sessionStorage.removeItem('ufukGeri'); } catch { } this._koyYukle(g); }, 'btn')); };
+    const ana = (not) => { let g = null; try { g = JSON.parse(localStorage.getItem('ufukGeri') || 'null'); } catch { } ciz(el('p', '', not || 'Paran, arabaların ve görevlerin bir kodla telefondan bilgisayara ya da tersine geçer.'), sat(dug('Kodu al', al), dug('Kod gir', gir))); if (KOY.get('hesap')) k.insertBefore(dug('Hesabım: telefonda ve bilgisayarda aynı', () => this.ac('hesap'), 'btn sea'), k.children[1]); if (g?.kar) k.append(dug('Önceki ilerlemeye dön', () => { try { localStorage.removeItem('ufukGeri'); } catch { } this._koyYukle(g); }, 'btn')); };
     const al = async () => { const c = await this.kodYap(), t = alan(c, 1); let n = 'Bu kodu kopyala, öbür cihazda Ayarlar, Kod gir bölümüne yapıştır.'; try { await navigator.clipboard.writeText(c); n = 'Kod kopyalandı. Öbür cihazda Ayarlar, Kod gir bölümüne yapıştır.'; } catch { } ciz(el('p', '', n), t, sat(dug('Tamam', () => ana()))); };
     const gir = () => { const t = alan(''), p = el('p', '', 'Kodu buraya yapıştır.'); ciz(p, t, sat(dug('Kontrol et', async () => { const q = await this.kodOku(t.value); if (!q.ok) { p.textContent = q.neden + '.'; return; } const o = q.ozet; ciz(el('p', '', `${o.ad}, ${tl(o.para)}, ${o.araba} araba, seviye ${o.seviye}. Bu cihazdaki ilerlemenin yerine geçer.`), sat(dug('Yükle', () => this.deneme ? ana('Deneme sayfasında yüklenmez.') : this.kodYukle(q.veri), 'btn hot g'), dug('Vazgeç', () => ana()))); }), dug('Vazgeç', () => ana()))); t.focus(); };
     ana();
