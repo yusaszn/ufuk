@@ -81,7 +81,8 @@ function boru(snd, k) {
 }
 
 // ---------- alev ----------
-const BORU = { tof: [[.44, .3]], gt: [[.16, .384], [.28, .384]], mus: [[.5, .334], [.585, .334]], yil: [[.555, .365], [.675, .365]], rally: [[.225, .335]], sup: [[-.48, .293]], suv: [[-.62, .535]], ran: [[-.78, .4, -2.42]], kale: [[.95, .386, -.6, 1], [.95, .386, -.715, 1]], tir: [[-1.2, .45, -1.1, 1]] }, CIFT = { gt: 1, mus: 1, yil: 1, kale: 1 }; // [x, y, z, yana mı]
+const BORU = { amb: [[-.62, .3, -2.9]], tof: [[.44, .3]], gt: [[.16, .384], [.28, .384]], mus: [[.5, .334], [.585, .334]], yil: [[.555, .365], [.675, .365]], rally: [[.225, .335]], sup: [[-.48, .293]], suv: [[-.62, .535]], ran: [[-.78, .4, -2.42]], kale: [[.95, .386, -.6, 1], [.95, .386, -.715, 1]], tir: [[-1.2, .45, -1.1, 1]], itf: [[-1.2, .4, -1.12, 1]] }, CIFT = { gt: 1, mus: 1, yil: 1, kale: 1 }; // [x, y, z, yana mı]
+Object.assign(BORU, { tak: [[-.47, .262]], pol: [[-.47, .262]] });
 function alev(dt, u) {
   S.al -= dt; if (!C?.fx || (S.alT -= dt) > 0) return; S.alT = .035 + Math.random() * .075; const P = C.P, s = P.s, id = C.SV.car, E = C.view()?.g?.userData.egzoz /* seçilen egzoz ucu (parca.js) */, L = E || BORU[id] || [[-s.W * .3, s.clr + .14]], { lf, fw, up, vel: v } = P, b = .7 + .5 * u, vp = C.view()?.g?.position || P.pos, p = { x: vp.x - v.x * S.ft, y: vp.y - v.y * S.ft, z: vp.z - v.z * S.ft }; // parçacık bu karede arabayla ilerleyecek
   for (const [x0, y0, z0 = -s.L / 2 - .05, yn] of L) for (const q of CIFT[id] && !E ? [1, -1] : [1]) { const yan = !E && yn; if (Math.random() < .3) continue; const x = x0 * q, y = y0 - s.comY, d = yan ? Math.sign(x) : 0, X = lf.x * d - (yan ? 0 : fw.x), Y = lf.y * d - (yan ? 0 : fw.y), Z = lf.z * d - (yan ? 0 : fw.z);

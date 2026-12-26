@@ -48,6 +48,7 @@ const CAB = ringS({ y: v => yv(v) + (v > 3.85 ? (v - 3.85) * .02 : 0), F: v => v
 const BMP = ringS({ F: tab([[.33, 2.86], [.42, 2.935], [.6, 2.965], [.78, 2.972], [1.02, 2.955], [1.12, 2.915]]), w: v => 1.247 - .02 * smooth(.5, .33, v), r: () => .27, c: .085, zb: () => 2.17, rb: .012 });
 const UF = [0, .22, .44, .66, .86, 1], UC = [1.13, 1.27, 1.41, 1.55, 1.7, 1.85, 2], US = [2.2, 2.4, 2.6, 2.8, 3], UR = [3.33, 3.66, 4, 4.5, 5], VC = [1.14, 1.2, 1.4, 1.6, 1.76, 1.8, 1.84, 2.05, 2.4, 2.75, 2.9, 3.05, 3.16, 3.3, 3.44, 3.56, 3.67, 3.75, 3.81, 3.85, 4.05], VB = [.42, .5, .6, .7, .78, .86, .95, 1.03, 1.08, 1.12];
 
+export { ringS, skin, wall, sweep, bar, line, arcG, rp, inset, slit, tab, geo, mir }; // car-itf.js de kullanır
 export function build(K) {
   const { lod, box, cyl, both, ex, rr, lathe, tube, raw } = K, add = (g, c, r, m) => (Array.isArray(g) ? g : [g]).forEach(q => K.add(q, c, r, m)), pa = g => (Array.isArray(g) ? g : [g]).forEach(q => K.paint(q)), two = (g, f) => { f(1, g); f(-1, mir(g)); }, BLK = 0x111214, PLS = 0x1a1c1f, VO = 0x040405, ALU = 0xb4b9be, CHR = 0xc9ced3, GLS = [.25, .5], LNS = [.75, .5];
   const px = K.px; K.px = (c, lin) => { const t = px(lin ? 'rgb(140,6,255)' : '#0a1012', lin), g = t.image.getContext('2d'); g.fillStyle = lin ? 'rgb(228,5,255)' : '#c8d0d6'; g.fillRect(2, 0, 2, 4); return t; }; // sol yarı pencere, sağ yarı far camı

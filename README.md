@@ -10,7 +10,11 @@ Tarayıcıda oynanan üç boyutlu açık dünya araba oyunu. Kurulum yok, telefo
 
 Oyunu açan herkes kendiliğinden aynı ortak sunucuya girer; arkadaşına linki göndermen yeter. Bir sunucu 12 kişiliktir, dolunca oyun seni sıradakine alır. Ayrı oynamak isteyen lobide özel oda kurar; oraya yalnızca linki ya da kodu olan girer.
 
-Arada oyun sunucusu yoktur: oyuncular birbirine doğrudan bağlanır, odanın sahibi olmaz, içeridekiler onu ayakta tutar. Bu yüzden aynı yerdeki kişiler ve oyuncuları buluşturan herkese açık servisler (HiveMQ, EMQX, Mosquitto, Google ve Cloudflare STUN) teknik olarak internet adresini görebilir. Mikrofonu açarsan bulunduğun yerdeki herkes duyar.
+Arada oyun sunucusu yoktur: oyuncular birbirine doğrudan bağlanır, odanın sahibi olmaz, içeridekiler onu ayakta tutar. Bu yüzden aynı yerdeki kişiler ve oyuncuları buluşturan herkese açık servisler (HiveMQ, EMQX, Mosquitto, Google ve Cloudflare STUN) teknik olarak internet adresini görebilir. Mikrofonu açarsan yalnız yakınındakiler duyar; ses uzaklaştıkça kısılır, 60 metrede biter.
+
+## Görevler
+
+Menüde ya da haritada "Görevler": taksi, polis, ambulans, itfaiye, kurye ve tırla yük taşıma.
 
 ## Bilgisayarında çalıştırma
 

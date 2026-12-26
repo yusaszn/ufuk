@@ -69,7 +69,7 @@ export class Audio {
   }
   // s isteğe bağlı: araç bilgisi (SPECS satırı); verilmezse sınır ve tür rölantiden anlaşılır
   engine(t, s) { this.et = t; this.sp0 = s || null; this.lo = 1e9; this.nw = 1; this.job = null; this.spool = 0; this.lf = 0; this.trk = 0; }
-  who() { const s = this.sp0, id = s?.eng?.idle || this.lo; this.trk = s ? s.cls === 'TIR' : this.et === 'v8d' && id < 690; let k = this.trk ? 'tir' : ENG[this.et] ? this.et : 'v6'; if (k === 'v8') k = V8.reduce((a, b) => Math.abs(b[0] - id) < Math.abs(a[0] - id) ? b : a)[1]; else if (k === 'v8d') k = s?.eng?.red < 5000 ? 'tdi' : 'i4d'; this.red = s?.eng?.red || ENG[k].red; if (k !== this.ek || this.nw) { this.ek = k; this.nw = 0; this.job = { k, i: 0, L: [] }; } }
+  who() { const s = this.sp0, id = s?.eng?.idle || this.lo; this.trk = s ? s.cls === 'TIR' || !!s.agir : this.et === 'v8d' && id < 690; let k = this.trk ? 'tir' : ENG[this.et] ? this.et : 'v6'; if (k === 'v8') k = V8.reduce((a, b) => Math.abs(b[0] - id) < Math.abs(a[0] - id) ? b : a)[1]; else if (k === 'v8d') k = s?.eng?.red < 5000 ? 'tdi' : 'i4d'; this.red = s?.eng?.red || ENG[k].red; if (k !== this.ek || this.nw) { this.ek = k; this.nw = 0; this.job = { k, i: 0, L: [] }; } }
   // karede yarım katman (yükte ya da gaz kesik) üretilir; hepsi bitince motor değişir (telefonda takılma olmasın)
   build() {
     const J = this.job; if (!J) return; const E = ENG[J.k], c = this.c; if (this.rb[J.k]) { this.job = null; return this.mount(J.k); }

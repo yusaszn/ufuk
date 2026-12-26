@@ -14,9 +14,12 @@ const CEV = {
   suv: [[.585, .59], [.6, .7], [.66, 1.24], [.405, 1.862], [-.505, 1.862], [-.505, .59]],
   kale: [[.735, .49], [.735, 1.2], [.5, 1.852], [-.335, 1.852], [-.335, .49]],
   ran: [[.907, .54], [.907, 1.06], [.86, null], [.26, 'c'], [-.122, 'c'], [-.122, .54]],
+  tak: [[.735, .255], [.745, .5], [.735, .935], [.055, 1.342], [-.12, 1.372], [-.362, 1.38], [-.362, .255]],
+  pol: [[.735, .255], [.745, .5], [.735, .935], [.055, 1.342], [-.12, 1.372], [-.362, 1.38], [-.362, .255]],
+  amb: [[1.505, .42], [1.515, 1.2], [1.505, 1.83], [1.33, 2.0], [.5, 2.0], [.5, .42]],
   tir: [[2.32, .95], [2.32, 1.93], [2.2, 3.0], [1.32, 3.0], [1.32, .95]],
 };
-const MERK = { tir: 2.32 };
+CEV.itf = [[3.62, 1.123], [3.62, 1.9], [3.62, 2.792], [2.61, 2.792], [2.61, 1.123]]; const MERK = { tir: 2.32, itf: 3.6 };
 let ICM = null, KEN = null; const icM = () => ICM || (ICM = std({ color: 0x24262a, roughness: .9, metalness: 0, side: THREE.BackSide })), kenM = () => KEN || (KEN = std({ color: 0x1b1d20, roughness: .85, metalness: 0, side: THREE.DoubleSide })); export const kapiMal = () => [icM(), kenM()]; // önceden derlensin diye
 const HAZ = new WeakMap(); // ağ -> kesilmiş ağlar
 function kes(G, P, en, yan) { // P: [z, y] dışbükey çevre; en(z, y): gövde yarı eni. Döner: { kal, kap } aynı köşe havuzunu paylaşır
@@ -33,11 +36,11 @@ function kenar(P, en, yan, d) { // kapı boşluğunun ve kapının kalınlığı
   const p = [], n = [], I = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], S = 5; for (let j = 0; j < S; j++) { const o = p.length / 3; for (const t of [j / S, (j + 1) / S]) { const z = lerp(a[0], b[0], t), y = lerp(a[1], b[1], t), w = en(z, y) - .004; p.push(w * yan, y, z, (w - d) * yan, y, z); n.push(0, 1, 0, 0, 1, 0); } I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
-const bilinen = M => [M.body, M.paint, M.suruc0 || M.trim, M.trim, M.glass, M.glass2, M.head].filter(Boolean);
+const bilinen = M => [M.body, M.paint, M.suruc0 || M.trim, M.trim, M.glass, M.glass2, M.head, ...(M.ek || [])].filter(Boolean);
 const olcu = M => { // kapı çevresi (gerçek ölçü) ve gövde yarı eni
     if (M.kapO !== undefined) return M.kapO; const id = String(M.id).slice(0, -1), D = KAB[id]?.D, C = CEV[id]; if (!D || !C) return M.kapO = null; const E = D.E, F = M.F, tir = id === 'tir', S = E.S || F?.S, bel = z => E.belt(z);
     const cu = z => { if (!S) return 1; let q = S(z, 1.93); return q[1] - .01; }, P = C.map(([z, y]) => [z, y === null ? bel(z) : y === 'c' ? cu(z) : y]);
-    const en = (z, y) => { if (tir) return y < 1.2 ? 1.2 : 1.2 - max(0, y - 1.95) * .06; let o = null; for (let q = 0; q <= 20; q++) { const s = S(z, q / 10); if (o && s[1] >= y && o[1] < y) return lerp(o[0], s[0], (y - o[1]) / (s[1] - o[1])); o = s; if (!q && y <= s[1]) return s[0]; } return o[0]; };
+    const en = (z, y) => { if (D.en) return D.en(z, y); if (tir) return y < 1.2 ? 1.2 : 1.2 - max(0, y - 1.95) * .06; let o = null; for (let q = 0; q <= 20; q++) { const s = S(z, q / 10); if (o && s[1] >= y && o[1] < y) return lerp(o[0], s[0], (y - o[1]) / (s[1] - o[1])); o = s; if (!q && y <= s[1]) return s[0]; } return o[0]; };
     return M.kapO = { id, P, en, bel };
 };
 export class Kapi {

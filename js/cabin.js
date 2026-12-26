@@ -17,6 +17,8 @@ const SET = {
   ran: { s: 0x232427, i: 0x4b4d50, d: 0x202225, k: 0x2f3135, r: 0x75736f, t: 0x7a7e83, f: 0x161719, j: 0x3d4a3a },
   tof: { s: 0x43392f, i: 0x7a6a58, d: 0x1d1c1b, k: 0x3b332b, r: 0x8b857b, t: 0x4b4a48, f: 0x1a1715, j: 0x5a4632 },
   sedan: { s: 0x2a2c30, i: 0x4d5157, d: 0x222427, k: 0x34373c, r: 0x7e7f80, t: 0x7c8085, f: 0x161719, j: 0x4d5258 },
+  tak: { s: 0x26272a, i: 0x3e4146, d: 0x202225, k: 0x303236, r: 0x8a8880, t: 0x85898e, f: 0x141517, j: 0x3a4a5c },
+  pol: { s: 0x1f2124, i: 0x343a44, d: 0x1d1f22, k: 0x2a2d32, r: 0x8a8c8f, t: 0x7c8085, f: 0x131416, j: 0x1a2744 },
   van: { s: 0x25272b, i: 0x43484f, d: 0x26282b, k: 0x303338, r: 0x7b7c7d, t: 0x565a5f, f: 0x17181a, j: 0x54483a },
   tir: { s: 0x2a2b2f, i: 0x6a6358, d: 0x2b2a2a, k: 0x46423d, r: 0x87817a, t: 0x8c877e, f: 0x18191a, j: 0x2f3f52 },
 };
@@ -68,7 +70,7 @@ const mir = h => [...h, ...h.slice(1, -1).reverse().map(([x, y]) => [-x, y])];
 const SEG = [[0, 0, 0], [.72, 0, 0], [.96, .18, 0], [1, .55, 0], [1, .85, .6], [.9, 1, 1], [.74, 1, .72], [.57, 1, .1], [0, 1, -.02]]; // [genişlik, kalınlık, yan destek]
 
 function seat(k, D, C, x, o = {}) { // H noktası kökenli yerel çerçeve
-  const { th, floor, sp, K, tr } = D, H = [x, D.hip[1], D.hip[2]], s = sin(th), c = cos(th), low = H[1] - floor, b = K === 'rally' ? 1.45 : sp ? 1.2 : D.bx || K === 'sedan' ? .6 : .95, W = K === 'rally' ? .235 : .25, ic = (i, j) => { const q = j > 8 ? 16 - j : j; return q >= 7 ? C.i : C.s; };
+  const { th, floor, sp, K, tr } = D, H = [x, D.hip[1], D.hip[2]], s = sin(th), c = cos(th), low = H[1] - floor, b = K === 'rally' ? 1.45 : sp ? 1.2 : D.bx || K === 'sedan' || K === 'tak' || K === 'pol' ? .6 : .95, W = K === 'rally' ? .235 : .25, ic = (i, j) => { const q = j > 8 ? 16 - j : j; return q >= 7 ? C.i : C.s; };
   const sec = (w, t, bol) => mir(SEG.map(([a, e, g]) => [a * w, -t + t * e + bol * g]));
   // minder
   const zz = [[-.17, .8, .3], [-.12, .97, .85], [.1, 1, 1], [.29, .98, .9], [.345, .93, .55], [.365, .82, .1]]; k.loft(zz.map(([z, w, bo], i) => sec(W * w, min(.15, low - .1), .052 * b * bo).map(([a, y]) => [H[0] + a, H[1] - .092 + y + max(0, z) * .16 - (i > 3 ? (i - 3) * .022 : 0), H[2] + z])), ic, { r: .72 });

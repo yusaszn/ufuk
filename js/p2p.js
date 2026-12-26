@@ -61,7 +61,7 @@ export class P2P {
   }
   // o: düz JSON nesnesi. Doğrudan bağlı olanlara hemen; yavaş yoldakilere saniyede en çok 5 kez, sessiz
   send(o) {
-    if (!this.kod) return; this.sonO = o; let s = null; for (const p of this.peers.values()) if (p.acik && p.dc.readyState === 'open' && p.dc.bufferedAmount < 24000) { s ??= JSON.stringify(o); if (s.length > DC_EN) break; try { p.dc.send(s); } catch { } }
+    if (!this.kod) return; this.sonO = o; const ses = typeof o.v === 'string' && this.sesi; let s = null, s0 = null; for (const p of this.peers.values()) if (p.acik && p.dc.readyState === 'open' && p.dc.bufferedAmount < 24000) { const uz = ses && !ses(p.id), y = uz ? s0 ??= JSON.stringify({ ...o, v: 1 }) : s ??= JSON.stringify(o); if (y.length > DC_EN) continue; try { p.dc.send(y); } catch { } } // ses yalnız yakındakine
     if (this.isteyen) { const n = sn(); if (n - this.rT < .195) return; this.rT = n; const d = { ...o }; if (typeof d.v === 'string') d.v = 1; if (JSON.stringify(d).length < ROLE_EN) this.yay('/r/' + this.id, { t: 's', d }, this.roleYolu(n)); }
   }
   async leave() { this.kapat(); }
