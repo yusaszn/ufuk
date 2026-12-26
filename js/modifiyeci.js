@@ -176,4 +176,5 @@ export default function (K, c) {
   const far = id => { const q = KAR.kayit(id); if (!q) return; if (q.x.far === undefined) { if (!far.ilk) q.x.far = SV.led; else q.x.far = 0; } far.ilk = 1; const i = farNo(id); if (SV.led !== i) { SV.led = i; gor()?.setLed(C.LED[i][1]); giydir(gor(), id, SV.mod[id], SV.par[id], SV.ses[id]); } }; far(SV.car); KAR.on('araba', e => { if (e.tip === 'degis') far(e.id); ESKI.clear(); EKOD.clear(); });
   KAR.koy('modifiyeci', { ac: () => KAR.ac('mod'), sepet: () => S ? sepet() : [], get acik() { return !!S; }, get yikaniyor() { return !!Y; } });
 }
+export { yikama as yikamaKaydi, dorsesiz };
 export const _dene = { ac: (k, c, md) => { KAR = k; C = c; SV = c.SV; MD = md; ESKI.clear(); EKOD.clear(); }, takili, ucret, gercek, benim, sahiplen, eskiDurum, eskiKod }; // tarayıcısız denetim

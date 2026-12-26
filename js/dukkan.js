@@ -78,7 +78,7 @@ export const DK = {
   _y(x, z) { const W = this.C.W; return W.izmit ? W.ground(x, z, W.h(x, z) + 2).y : W.ground(x, z).y; },
   _p() { const y = this.C.yaya(); return y?.on ? y.pos : this.C.P.pos; },
   bul(id) { return D.find(d => d.id === id) || null; }, kurulu(id) { const q = this.S.find(s => s.d.id === id); return q?.g ? { g: q.g, yer: q.yer } : null; },
-  hepsi(tip) { const p = this._p(); return this.S.filter(s => !tip || s.d.tip === tip).map(s => ({ d: s.d, m: hypot(s.hedef.x - p.x, s.hedef.z - p.z) })).sort((a, b) => a.m - b.m); }, en_yakin(tip) { return this.hepsi(tip)[0] || null; },
+  hepsi(tip) { const p = this._p(); return this.S.filter(s => (!tip || s.d.tip === tip) && s.d.simge !== 0).map(s => ({ d: s.d, m: hypot(s.hedef.x - p.x, s.hedef.z - p.z) })).sort((a, b) => a.m - b.m); }, en_yakin(tip) { return this.hepsi(tip)[0] || null; },
   rota(d) { const s = this.S.find(q => q.d === d || q.d.id === d); if (!s) return false; this.C.hedef(s.hedef.x, s.hedef.z, s.d.ad); return true; }, git(d) { const s = this.S.find(q => q.d === d || q.d.id === d); if (s) this.C.isinla(s.hedef.x, s.hedef.z, s.hedef.yaw, s.hedef.y, s.d.ad); return !!s; },
   // ---------- her kare ----------
   kare(dt) {
@@ -110,10 +110,10 @@ export const DK = {
   _halkaSil(s) { for (const m of s.h) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } s.h = []; },
   // ---------- harita ----------
   _ikon(g, t, x, y, r) { g.save(); g.translate(x, y); g.scale(r / 12, r / 12); g.translate(-12, -12); g.fillStyle = '#11151c'; g.fill(yolu(t), 'evenodd'); g.restore(); },
-  mini(pt, g) { for (const s of this.S) { const q = pt(s.hedef.x, s.hedef.z, TIP[s.d.tip].renk, 13); if (q) this._ikon(g, s.d.tip, q[0], q[1], 10.5); } },
-  harita(dot, g, X, Y, s, gen) { const iz = this.C?.W.izmit, B = s > (iz ? .3 : .28), r = s > (iz ? .05 : 0) ? 12 : 8; for (const q of this.S) { dot(q.hedef.x, q.hedef.z, TIP[q.d.tip].renk, r, B && gen > 300 ? q.d.ad : ''); this._ikon(g, q.d.tip, X(q.hedef.x), Y(q.hedef.z), r * .82); } },
-  noktalar() { return this.S.map(s => ({ x: s.hedef.x, z: s.hedef.z, ad: s.d.ad })); },
-  liste(satir, L, el) { if (!this.S.length) return; L.append(el('h3', '', 'Dükkânlar')); for (const { d, m } of this.hepsi()) satir(TIP[d.tip].renk, d.ad, `${TIP[d.tip].ad}, ${m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km'}`, () => this.git(d)); if (!this.C.W.izmit) L.append(el('h3', '', 'Yarışlar')); },
+  mini(pt, g) { for (const s of this.S) { if (s.d.simge === 0) continue; const q = pt(s.hedef.x, s.hedef.z, TIP[s.d.tip].renk, 13); if (q) this._ikon(g, s.d.tip, q[0], q[1], 10.5); } },
+  harita(dot, g, X, Y, s, gen) { const iz = this.C?.W.izmit, B = s > (iz ? .3 : .28), r = s > (iz ? .05 : 0) ? 12 : 8; for (const q of this.S) { if (q.d.simge === 0 || q.d.kucuk && s < .11) continue; dot(q.hedef.x, q.hedef.z, TIP[q.d.tip].renk, r, B && gen > 300 ? q.d.ad : ''); this._ikon(g, q.d.tip, X(q.hedef.x), Y(q.hedef.z), r * .82); } },
+  noktalar() { return this.S.filter(s => s.d.simge !== 0).map(s => ({ x: s.hedef.x, z: s.hedef.z, ad: s.d.ad })); },
+  liste(satir, L, el) { if (!this.S.length) return; L.append(el('h3', '', 'Dükkânlar')); let kc = 0; for (const { d, m } of this.hepsi()) if (!d.kucuk || kc++ < 3) satir(TIP[d.tip].renk, d.ad, `${TIP[d.tip].ad}, ${m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km'}`, () => this.git(d)); if (!this.C.W.izmit) L.append(el('h3', '', 'Yarışlar')); },
   denetle() { const W = this.C.W, sp = W.spawn || this.C.P.pos; return this.S.map(s => { const d = s.d, L = [], n = bosMu(W, d.x, d.z, d.yaw, d.en, d.derin, { yol: .2 }); if (n) L.push('arsa: ' + n); if (s.dur && W.izmit) { const r = W.route(sp.x, sp.z, s.dur.x, s.dur.z); if (!r || r.length < 2) L.push('yol yok'); const q = W.nearestRoad(s.dur.x, s.dur.z); if (!q || hypot(q.x - s.dur.x, q.z - s.dur.z) > 30) L.push('duruş yoldan uzak'); } if (s.dur && this.C.ms() && !this.C.ms().bos(s.dur.x, s.dur.z, s.dur.y, 1.1)) L.push('duruşta engel'); if (!s.dur) L.push('araba durağı yok'); return { id: d.id, sorun: L.join(', ') }; }); }
 };
 // ---------- ortak tabela: gece hafif ışır ----------
