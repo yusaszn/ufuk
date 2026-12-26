@@ -53,6 +53,7 @@ export const MERMI_F = { tabanca: [24, 120], pompali: [12, 150], otomatik: [60, 
 // ---------- kamp eşyaları (esya.js) ----------
 export const ESYA = { sandalye: 400, masa: 700, semsiye: 900, hasir: 300, buzluk: 650, termos: 450, fener: 500, ates: 350, top: 200 };
 // ---------- atış poligonu (js/silahci.js): tur puanı eşikleri, ödülleri, 'sure' saniyede verilecek en çok para ----------
+export const HELI_F = { al: 1750000, kira: 2000, sure: 300, cagir: 750 }; // helikopter: satın alma, kiralama (sure saniye), yanına çağırma
 export const POLIGON = { esik: [150, 300, 450], odul: [150, 300, 500], en: 1500, sure: 600 };
 // ---------- kazanç ----------
 // Görev dosyaları kendi küçük sayılarıyla hesaplar (taksi metresi gibi), motor hepsini tek çarpanla büyütür: [çarpan, seviye üssü] (üst seviyede işler kendiliğinden de büyüdüğü için).
@@ -66,3 +67,5 @@ export const yarisOdul = (km, tur, sira) => on(max(100, 380 * km * (tur === 'tim
 // yaris.js: km, tur ('race' sıra 1..6, 'time' derece 0..3), zorluk 0..2, bugün kaçıncı kez (0'dan)
 export const yarisOdul2 = (km, tur, z, sira, kac = 0) => on(min(15000, max(1250, 900 + 420 * min(km, 9)) * [.8, 1.9, 3.6][z] * (tur === 'time' ? [1, .65, .4, .1][sira] ?? .1 : [1, .6, .4, .2, .12, .08][sira - 1] ?? .08) * ([1, .6, .4][kac] ?? .25)));
 export const beceriOdul = p => on(min(150, p / 60)), BECERI_DK = 400, radarOdul = yildiz => yildiz * 50, PANO = 250; // BECERI_DK: drift ve benzeri dakikada en çok
+// çete bölgeleri (js/cete.js): kolay, orta, zor. Bir iş 7-13 dakika sürer, bölge sonra 20 dakika sakin kalır. sandik, sessiz: ek pay
+export const CETE_F = { temizlik: [6000, 11000, 19000], baskin: [12000, 21000, 34000], sandik: .1, sessiz: .2 };

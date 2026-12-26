@@ -21,18 +21,23 @@ const L = [
   { id: 'otomatik', no: 4, ad: 'Poyraz 30', tur: 'Otomatik tüfek', alt: 'Tetiği basılı tut, seri atar', hasar: 11, menzil: 150, hiz: 9.5, sarjor: 30, doldur: 2.2, oto: 1, tepme: .0125, dag: .0085, ses: 420, fiyat: f('otomatik'), mermi: m('otomatik', 'Tüfek mermisi') },
   { id: 'durbunlu', no: 5, ad: 'Samyeli 5', tur: 'Dürbünlü tüfek', alt: 'Çok uzağa, tek tek atar', hasar: 55, menzil: 420, hiz: .8, sarjor: 5, doldur: 2.8, tepme: .05, dag: .0006, ses: 600, fiyat: f('durbunlu'), mermi: m('durbunlu', 'Uzun menzil mermisi') },
 ];
-const bul = id => L.find(s => s.id === id) || null, tam = (v, a, b) => Number.isInteger(v) ? Math.min(b, Math.max(a, v)) : a;
+const YUM = { id: 'yumruk', no: 0, ad: 'Yumruk', hasar: 8, menzil: 1.6, hiz: 3, sarjor: 0, doldur: 0 }; // js/yumruk.js
+const bul = id => L.find(s => s.id === id) || (id === 'yumruk' ? YUM : null), tam = (v, a, b) => Number.isInteger(v) ? Math.min(b, Math.max(a, v)) : a;
 let KAR = null, C = null, bek = null, M = null; // M: çalışan motor (silah-is.js)
 const sinir = id => (bul(id)?.sarjor || 0) * (id === 'pompali' || id === 'durbunlu' ? 8 : 10);
 // kayıt: { s: { kod: [şarjörde, yedek] }, o: silahlı oyun, g: kaç kez anlatıldı }
-const temiz = q => { const s = {}, k = q.s && typeof q.s === 'object' ? q.s : {}; for (const a of L) if (Object.hasOwn(k, a.id) && Array.isArray(k[a.id])) s[a.id] = [tam(k[a.id][0], 0, a.sarjor), tam(k[a.id][1], 0, sinir(a.id))]; return { s, o: q.o === 1 ? 1 : 0, g: tam(q.g, 0, 9) }; };
+const temiz = q => { const s = {}, k = q.s && typeof q.s === 'object' ? q.s : {}; for (const a of L) if (Object.hasOwn(k, a.id) && Array.isArray(k[a.id]) && k[a.id][2] !== 1) s[a.id] = [tam(k[a.id][0], 0, a.sarjor), tam(k[a.id][1], 0, sinir(a.id))]; return { s, o: q.o === 1 ? 1 : 0, g: tam(q.g, 0, 9) }; };
 const d = () => { const q = KAR?.depo('silah'); return q ? (q.s ? q : KAR.depo('silah', temiz)) : { s: {}, o: 0, g: 9 }; };
 export const SILAH = {
   L, bul, sinir, HEDEF: new Set(), get d() { return d(); }, get motor_() { return M; },
   var(id) { return !!bul(id) && Object.hasOwn(d().s, id); },
   get benim() { return L.filter(s => this.var(s.id)); },
-  ekle(id) { const s = bul(id); if (!s || this.var(id)) return false; d().s[id] = [s.sarjor, 0]; KAR.kaydet(); M?.degisti(); return true; },
-  cikar(id) { if (!this.var(id)) return false; if (this.elde === id) this.birak(); delete d().s[id]; KAR.kaydet(); M?.degisti(); return true; },
+  ekle(id) { const s = bul(id); if (!s || this.var(id) && d().s[id][2] !== 1) return false; d().s[id] = [s.sarjor, 0]; KAR.kaydet(); M?.degisti(); return true; },
+  cikar(id) { if (!this.var(id) || d().s[id][2] === 1) return false; if (this.elde === id) this.birak(); delete d().s[id]; KAR.kaydet(); M?.degisti(); return true; },
+  // görev için ödünç silah (js/dusman.js, cete.js, soygun.js): odunc(kod, yedek mermi), bitince oduncAl(). ac(): motoru şimdiden yükler. duy(x, z, r): silah sesi duyuldu. gorev = 1: süren görev silahla yapılır, KAR.mesgul silahı engellemez
+  odunc(id, n = 0) { const s = bul(id); if (!s) return false; if (!this.var(id)) { d().s[id] = [s.sarjor, Math.min(n, sinir(id)), 1]; KAR.kaydet(); M?.degisti(); } return true; },
+  oduncAl() { for (const id of Object.keys(d().s)) if (d().s[id][2] === 1) { if (this.elde === id) this.birak(); delete d().s[id]; KAR.kaydet(); M?.degisti(); } },
+  ac() { return motor(); }, duy: null, gorev: 0,
   satis: id => Math.round(((bul(id)?.fiyat() || 0) * .5) / 10) * 10,
   sarjor(id) { return d().s[id]?.[0] || 0; },
   mermi(id, n) { const a = d().s[id]; if (!a) return 0; if (n === undefined) return a[1]; if (!Number.isInteger(n) || !bul(id).sarjor) return 0; const e = Math.max(0, Math.min(n, sinir(id) - a[1])); if (e) { a[1] += e; KAR.kaydet(); M?.degisti(); } return e; },
@@ -40,7 +45,7 @@ export const SILAH = {
   sec(id) { if (!this.var(id) || this.uygun()) return false; motor().then(q => q?.al(id)); return true; },
   birak() { M?.birak(); },
   uygun() { // '' ise silah çıkabilir
-    if (!C) return 'Oyun açılıyor'; const Y = C.yaya(); if (!Y?.on || Y.is || Y.gec) return 'Silah yalnız yürürken çıkar'; if (Y.yl) return 'Arabada silah çıkmaz'; if (KAR.es?.oturuyor) return 'Otururken silah çıkmaz'; if (KAR.es?.tas) return 'Önce elindekini bırak'; if (C.FR?.()?.on) return 'Serbest görüşte silah çıkmaz'; if (M?.CAN?.baygin) return 'Şimdi olmaz'; const n = KAR.mesgul(); if (n) return n.replace(/ olmaz$/, ' silah çıkmaz'); return '';
+    if (!C) return 'Oyun açılıyor'; const Y = C.yaya(); if (!Y?.on || Y.is || Y.gec) return 'Silah yalnız yürürken çıkar'; if (Y.yl) return 'Arabada silah çıkmaz'; if (KAR.es?.oturuyor) return 'Otururken silah çıkmaz'; if (KAR.es?.tas) return 'Önce elindekini bırak'; if (C.FR?.()?.on) return 'Serbest görüşte silah çıkmaz'; if (M?.CAN?.baygin) return 'Şimdi olmaz'; const n = this.gorev ? '' : KAR.mesgul(); if (n) return n.replace(/ olmaz$/, ' silah çıkmaz'); return '';
   },
   async model(id) { const c = await import('./silah-ciz.js'); return new c.SilahModel(id).g; },
   async simge(id) { return (await import('./silah-ciz.js')).simge(id); },

@@ -137,7 +137,7 @@ HRF['1'] ||= [[.18, .76, .55, 1, .55, 0]];
 // sehir-*.js dosyalarının ortak aletleri: f(A, { W, izli, ekle, bul, mob, yok })
 const A = { THREE, uc, dort, duvar, kutu, donel, kure, kemer, pence, yaz, izden, kirma, minare, alem, cami, HS, CAM, TAS, KUR, say: () => n, isik: f => { FL = f; }, kes: (a, b) => [P.slice(a * 3, b * 3), N.slice(a * 4, b * 4), R.slice(a * 4, b * 4)], bas: () => { n = 0; FL = null; }, koy: d => { const m = d[0].length / 3; while ((n + m) * 3 > P.length) buyut(); P.set(d[0], n * 3); N.set(d[1], n * 4); R.set(d[2], n * 4); n += m; } };
 export async function kurSimge(W, scene, Q, ara = async () => { }) {
-  const B = W.B, bl = W.d.blds, yok = new Set(bl.flatMap((b, i) => b.gizli ? [i] : [])), L = [], mob = !!Q.mobile;
+  const B = W.B, bl = W.d.blds, yok = W.simgeYok = new Set(bl.flatMap((b, i) => b.gizli ? [i] : [])), L = [], mob = !!Q.mobile;
   const mal = std({ roughness: .85, metalness: 0, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, sh => {
     rep(sh, 'vertexShader', '#include <common>', '#include <common>\nattribute vec4 aR;varying vec4 vR;varying vec3 vP,vNn;'); rep(sh, 'vertexShader', '#include <begin_vertex>', '#include <begin_vertex>\nvR=vec4(aR.rgb*aR.rgb,aR.a);vP=position;vNn=normal;');
     rep(sh, 'fragmentShader', '#include <common>', '#include <common>\nuniform float uNight;varying vec4 vR;varying vec3 vP,vNn;float hs(vec2 p){return fract(sin(dot(mod(p,289.),vec2(12.9,78.2)))*43758.5);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}');

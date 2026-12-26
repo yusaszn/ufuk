@@ -68,7 +68,7 @@ const adTemiz = s => String(s ?? '').replace(/[<>\u0000-\u001f]/g, '').slice(0, 
 // başka yerden gelen kayıt (ilerleme kodu, öbür sekme): yalnız taşınan alanlar, temizlenmiş
 const suz = (h, D) => { const v = JSON.parse(JSON.stringify(D)); for (const k of TASI) if (typeof h[k] === typeof v[k] && h[k] !== null) v[k] = h[k]; v.kar = dogrula(v.kar); temizle(v, D); return v; };
 // ---------- ek dosyalar ----------
-const MODUL = ['esya', 'baslangic', 'telefon', 'galeri', 'modifiyeci', 'can', 'market', 'silah', 'silahci', 'yaris', 'petyik'], YUKLU = [];
+const MODUL = ['ev', 'esya', 'baslangic', 'telefon', 'galeri', 'modifiyeci', 'can', 'market', 'silah', 'silahci', 'yaris', 'petyik', 'davet', 'yarislobi', 'davet-harita', 'yumruk', 'heli', 'cete', 'ortakgorev'], YUKLU = [];
 const TASI = ['kar', 'yuk', 'mes', 'xp', 'boards', 'best', 'rad', 'col', 'mod', 'par', 'ses', 'gor', 'plate', 'nick', 'led', 'kir', 'trl', 'seen'];
 let SV = null, D0 = null, K = dogrula(null), kuyruk = null; const DIN = new Map(), KAN = { kare: [], tus: [], girdi: [], kamera: [], saat: [] }, PAN = new Map(), KOY = new Map();
 const yay = (ne, e) => { if (kuyruk) { kuyruk.push([ne, e]); return; } for (const f of [...DIN.get(ne) || []]) try { f(e); } catch (x) { console.error('kariyer olayı ' + ne, x); } };

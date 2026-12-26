@@ -43,7 +43,7 @@ const EL = {}, elTaban = (B, i) => {
   const F = new V3(); for (const p of P) F.add(p); F.normalize(); const X = new V3(abs(F.x) < .8 ? 1 : 0, abs(F.x) < .8 ? 0 : 1, 0).cross(F).normalize(), Y = new V3().crossVectors(F, X), L = P.map(p => [p.dot(X), p.dot(Y)]), n = L.length || 1, mx = L.reduce((a, q) => a + q[0], 0) / n, my = L.reduce((a, q) => a + q[1], 0) / n; let a = 0, b = 0, c = 0; for (const q of L) { const x = q[0] - mx, y = q[1] - my; a += x * x; b += x * y; c += y * y; }
   const t = .5 * atan2(2 * b, a - c), T = X.multiplyScalar(cos(t)).addScaledVector(Y, sin(t)); let e = 0; for (const p of P) e += (p.dot(T) - mx * cos(t) - my * sin(t)) ** 3; if (e < 0) T.negate(); /* başparmak dağılımı o yana çarpıtır */ return EL[i] = { q: new QT().setFromRotationMatrix(m1.makeBasis(F, T, new V3().crossVectors(F, T))).invert(), n: P.length };
 };
-class Kisi {
+export class Kisi {
   constructor(sur) { this.sur = sur; this.no = 0; this.t = ''; this.kt = 1; this.V = this.s = this.B = null; this.ct = Math.random() * 60; this.f = Math.random() * 9; this.yat = this.on = this.vf = 0; this.kir = 1; this.p0 = { x: 0, y: 0, z: 0, a: 0 }; this.p1 = { x: 0, y: 0, z: 0, a: 0 }; this.G = { v: 0, on: 1, vy: 0, don: 0, st: 0, iv: 0, vx: 0, vz: 0, bx: 0, by: 0, yan: 1, kip: 'bin', kt: 0, yuk: 0 }; }
   giy(kod, sv) { if (this.kod === kod && this.sv === sv || !M_ && MT > simdi() - 8) return; this.kod = kod; this.sv = sv; const no = ++this.no; this.giy_(kod, sv, no).catch(e => { console.warn('yolcu: ' + (e?.message || e)); }); }
   async giy_(kod, sv, no) {
