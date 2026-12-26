@@ -51,7 +51,7 @@ const MO = {
   // her karede: seçim izlenir, deneme sesi, rölanti vuruşu, alev
   kare(snd, o) {
     { const n = performance.now(); S.ft = clamp((n - (S.pn || n)) / 1000, 0, .1); S.pn = n; }
-    if (C) { const id = C.SV.car; if (S.id !== id) { const r = C.SV.mod?.[id]?.ses, k = r ? (r.e | 0) * 1000 + (r.m | 0) * 100 + (r.f | 0) * 10 + (r.k | 0) : 0; if (k !== S.key) { S.key = k; koy(gecerli(r)); } } }
+    if (C) { const id = C.SV.car; if (S.id !== id) { const r = oku(C.SV.ses?.[id]), k = r ? (r.e | 0) * 1000 + (r.m | 0) * 100 + (r.f | 0) * 10 + (r.k | 0) : 0; if (k !== S.key) { S.key = k; koy(gecerli(r)); } } }
     const c = snd.c; if (!c) return null; const t = c.currentTime, dt = clamp(t - S.lt, 0, .1); S.lt = t; let r = null; if (S.on) r = deneme(snd, o, t); if (r) o = r; if (snd.e && snd.e.sk !== secim() && !snd.job && !snd.nw) snd.mount(snd.e.k); // takılı ses seçimle aynı değilse yeniden kur
     const e = snd.e, X = EG[S.v.e]; if (!e || !X || !e.cik) return r;
     const L = clamp(o.load || 0, 0, 1), red = o.red || snd.red || e.E.red, u = clamp((o.rpm - e.E.R[0]) / (red - e.E.R[0]), 0, 1), ses = !o.mute;
@@ -81,10 +81,10 @@ function boru(snd, k) {
 }
 
 // ---------- alev ----------
-const BORU = { gt: [[.16, .384], [.28, .384]], mus: [[.5, .334], [.585, .334]], yil: [[.555, .365], [.675, .365]], rally: [[.225, .335]], sup: [[-.48, .293]], suv: [[-.62, .535]], ran: [[-.78, .4, -2.42]], kale: [[.95, .386, -.6, 1], [.95, .386, -.715, 1]], tir: [[-1.2, .45, -1.1, 1]] }, CIFT = { gt: 1, mus: 1, yil: 1, kale: 1 }; // [x, y, z, yana mı]
+const BORU = { tof: [[.44, .3]], gt: [[.16, .384], [.28, .384]], mus: [[.5, .334], [.585, .334]], yil: [[.555, .365], [.675, .365]], rally: [[.225, .335]], sup: [[-.48, .293]], suv: [[-.62, .535]], ran: [[-.78, .4, -2.42]], kale: [[.95, .386, -.6, 1], [.95, .386, -.715, 1]], tir: [[-1.2, .45, -1.1, 1]] }, CIFT = { gt: 1, mus: 1, yil: 1, kale: 1 }; // [x, y, z, yana mı]
 function alev(dt, u) {
-  S.al -= dt; if (!C?.fx || (S.alT -= dt) > 0) return; S.alT = .035 + Math.random() * .075; const P = C.P, s = P.s, id = C.SV.car, L = BORU[id] || [[-s.W * .3, s.clr + .14]], { lf, fw, up, vel: v } = P, b = .7 + .5 * u, vp = C.view()?.g?.position || P.pos, p = { x: vp.x - v.x * S.ft, y: vp.y - v.y * S.ft, z: vp.z - v.z * S.ft }; // parçacık bu karede arabayla ilerleyecek
-  for (const [x0, y0, z0 = -s.L / 2 - .05, yan] of L) for (const q of CIFT[id] ? [1, -1] : [1]) { if (Math.random() < .3) continue; const x = x0 * q, y = y0 - s.comY, d = yan ? Math.sign(x) : 0, X = lf.x * d - (yan ? 0 : fw.x), Y = lf.y * d - (yan ? 0 : fw.y), Z = lf.z * d - (yan ? 0 : fw.z);
+  S.al -= dt; if (!C?.fx || (S.alT -= dt) > 0) return; S.alT = .035 + Math.random() * .075; const P = C.P, s = P.s, id = C.SV.car, E = C.view()?.g?.userData.egzoz /* seçilen egzoz ucu (parca.js) */, L = E || BORU[id] || [[-s.W * .3, s.clr + .14]], { lf, fw, up, vel: v } = P, b = .7 + .5 * u, vp = C.view()?.g?.position || P.pos, p = { x: vp.x - v.x * S.ft, y: vp.y - v.y * S.ft, z: vp.z - v.z * S.ft }; // parçacık bu karede arabayla ilerleyecek
+  for (const [x0, y0, z0 = -s.L / 2 - .05, yn] of L) for (const q of CIFT[id] && !E ? [1, -1] : [1]) { const yan = !E && yn; if (Math.random() < .3) continue; const x = x0 * q, y = y0 - s.comY, d = yan ? Math.sign(x) : 0, X = lf.x * d - (yan ? 0 : fw.x), Y = lf.y * d - (yan ? 0 : fw.y), Z = lf.z * d - (yan ? 0 : fw.z);
     for (let i = 0; i < 5; i++) { const h = .3 + i * .9 + Math.random() * .6, r = .03 + .055 * i; C.fx.add(p.x + lf.x * x + up.x * y + fw.x * z0 + X * r, p.y + lf.y * x + up.y * y + fw.y * z0 + Y * r, p.z + lf.z * x + up.z * y + fw.z * z0 + Z * r, v.x + X * h, v.y + Y * h + .25, v.z + Z * h, .05 + Math.random() * .06, (.27 - .036 * i) * b, .4, ...(i ? [5.2 - .7 * i, 2.1 - .35 * i, .4] : [1.7, 1.8, 3.2]), -1, 0, 0); } }
 }
 
@@ -106,16 +106,20 @@ export function uygula(view, id, m) { if (!view) return; const v = gecerli(m?.se
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, vir = (x, n = 1) => x.toFixed(n).replace('.', ',');
 const DUZLUK = { wet: 0, cells: [], ci: () => 0, waterY: () => -1e4, ground: () => ({ y: 0, nx: 0, ny: 1, nz: 0, s: 0 }) }, OL = new Map();
 // 0-100 ve 0-200 oyunun kendi sürüşüyle düz yolda denenir (20 sn'ye kadar), son hız kuvvet dengesinden bulunur
-export function olc(s, ay) {
-  const k = [s.name, s.m, s.tq, s.hF, s.hR, s.road, s.cda, s.hz, ay?.g].join(); if (OL.has(k)) return OL.get(k); const c = new Vehicle(DUZLUK, s), i = { t: 0 }, H = 1 / 120; c.ay = ay; c.samples = 1; c.place(0, 0, 0); for (let n = 0; n < 90; n++) c.step(H, { h: 1 }); let n = 0, t = 0, t2 = 0; while (n < 2400 && !t2) { i.t = Math.min(1, i.t + H * 5); c.step(H, i); n++; if (!t && c.vel.z >= 27.78) t = n * H; if (c.vel.z >= 55.56) t2 = n * H; }
+const olcAd = (s, ay) => [s.name, s.m, s.tq, s.hF, s.hR, s.road, s.cda, s.hz, s.zeta, s.gF, s.gR, ay?.g].join();
+function* olcum(s, ay) {
+  const k = olcAd(s, ay); if (OL.has(k)) return OL.get(k); const c = new Vehicle(DUZLUK, s), i = { t: 0 }, H = 1 / 120; c.ay = ay; c.samples = 1; c.place(0, 0, 0); for (let n = 0; n < 90; n++) c.step(H, { h: 1 }); let n = 0, t = 0, t2 = 0; while (n < 2400 && !t2) { if (n % 40 === 0) yield; i.t = Math.min(1, i.t + H * 5); c.step(H, i); n++; if (!t && c.vel.z >= 27.78) t = n * H; if (c.vel.z >= 55.56) t2 = n * H; }
   let vm = 0; const gr = s.gears.map((g, i) => g * s.finalR * (1 + ((ay?.o || 1) - 1) * i / (s.gears.length - 1))), F = v => { let b = 0; for (const g of gr) { const x = v / s.r * g * 9.549 / s.eng.red; if (x < .99) b = Math.max(b, s.tq * c.torque(x * s.eng.red) * (1 + (ay ? ay.g * smooth(ay.a, ay.b, x) : 0)) * g * .9 / s.r); } return b; }; for (let v = 20; v < 140; v += .2) if (F(v) > .6 * s.cda * v * v + (SURF_ROLL[0] || 0) * (s.m * 9.81 + s.df * v * v)) vm = v; else break; const o = { t, t2, v: vm * 3.6 }; OL.set(k, o); return o;
 }
+export function olc(s, ay) { const g = olcum(s, ay); let r; while (!(r = g.next()).done); return r.value; }
+// telefon takılmasın diye 6 ms'lik parçalarla ölçer; sürer(): kutu hâlâ ekranda mı
+function olcYavas(L, surer, bitti) { const R = []; let g = null; const f = () => { if (!surer()) return; const t = performance.now(); while (performance.now() - t < 6) { if (!g) { if (R.length === L.length) return bitti(...R); g = olcum(...L[R.length]); } const r = g.next(); if (r.done) { R.push(r.value); g = null; } } setTimeout(f, 8); }; if (L.every(q => OL.has(olcAd(...q)))) bitti(...L.map(q => olc(...q))); else setTimeout(f, 30); }
 export const sekme = {
-  id: 'ses', ad: 'Motor', sira: 50,
+  id: 'ses', ad: 'Ses ve motor', sira: 80,
   kur(kap, id, m, degis) {
-    kap.textContent = ''; const v = m.ses = gecerli(m.ses), sec = (k, i) => { v[k] = i; degis?.(); if (C && C.SV.car === id && AN.some(n => S.v[n] !== v[n])) koy({ ...v }); if (k === 'e' || k === 'm') onizle('e'); else if (k === 'k') onizle('k'); else C?.snd.click(); this.kur(kap, id, m, degis); };
+    kap.textContent = ''; const v = m.ses = gecerli(m.ses), sec = (k, i) => { v[k] = i; degis?.(k); if (C && C.SV.car === id && AN.some(n => S.v[n] !== v[n])) koy({ ...v }); if (k === 'e' || k === 'm') onizle('e'); else if (k === 'k') onizle('k'); else C?.snd.click(); this.kur(kap, id, m, degis); };
     const grup = (ad, k, L, S0 = L.map((_, i) => i), alt) => { const d = el('div'), g = el('div', 'sg'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', ad); for (const i of S0) { const b = el('button', v[k] === i ? 'on' : '', L[i]); if (alt?.[i]) { const s = el('small', '', alt[i]); s.style.cssText = 'display:block;font:500 13px/1.1 Barlow,Arial;opacity:.75'; b.append(s); } b.setAttribute('aria-pressed', v[k] === i); b.onclick = () => sec(k, i); g.append(b); } d.append(el('h3', '', ad), g); kap.append(d); };
-    grup('Egzoz sesi', 'e', EGZOZ, SIRA); grup('Motor', 'm', MOTOR, undefined, ['', '%8 fazla güç', '%18 fazla güç']); { const s = C?.P.s; if (s && C.SV.car === id) { const a = olc(s, null), b = v.m ? olc(s, surus({ m: v.m })) : a, d = el('div'), sat = o => [a.t && b.t && `0-100: ${vir(o.t)} sn`, a.t2 && b.t2 && `0-200: ${vir(o.t2)} sn`, `son hız: ${Math.round(o.v)} km/sa`].filter(Boolean).join(', '); d.style.cssText = 'font-size:15px;line-height:1.35'; d.append(el('div', '', sat(b))); if (v.m) { const q = el('div', '', 'Fabrikada ' + sat(a)); q.style.opacity = .65; d.append(q); } kap.append(d); } }
-    grup('Fren', 'f', FREN, undefined, ['', 'Daha erken durur']); grup('Korna', 'k', KORNA); const f = el('button', 'btn', 'Fabrika ayarı'); f.onclick = () => { Object.assign(v, sifir()); sec('f', 0); }; kap.append(f);
+    grup('Egzoz sesi', 'e', EGZOZ, SIRA); grup('Motor', 'm', MOTOR, undefined, ['', '%8 fazla güç', '%18 fazla güç']); { const s = C?.P.s; if (s && C.SV.car === id) { const ayr = v.m ? surus({ m: v.m }) : null, d = el('div'), ust = el('div', '', 'Hız ölçülüyor…'), alt = v.m ? el('div', '', '\u00a0') : null; let a, b; const sat = o => [a.t && b.t && `0-100: ${vir(o.t)} sn`, a.t2 && b.t2 && `0-200: ${vir(o.t2)} sn`, `son hız: ${Math.round(o.v)} km/sa`].filter(Boolean).join(', '); d.style.cssText = 'font-size:15px;line-height:1.35'; d.append(ust); if (alt) { alt.style.opacity = .65; d.append(alt); } kap.append(d); olcYavas(ayr ? [[s, null], [s, ayr]] : [[s, null]], () => d.isConnected, (x, y = x) => { a = x; b = y; ust.textContent = sat(b); if (alt) alt.textContent = 'Fabrikada ' + sat(a); }); } }
+    grup('Fren', 'f', FREN, undefined, ['', 'Daha erken durur']); grup('Korna', 'k', KORNA);
   },
 };
