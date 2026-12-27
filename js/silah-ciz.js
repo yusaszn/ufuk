@@ -177,6 +177,7 @@ export function silahPoz(B, W, D) {
     if (dold >= 0) { wR = 1; const r = yum(0, .1, dold) * (1 - yum(.88, 1, dold)), a = max(n, .0); vd.set(-.1 * kd, my - .1, mz + .34 * kd); yon(qd, .35, .42, .85, .5); if (a < .999) { pw.lerp(vd, max(r, 1 - a)); qw.slerp(qd, max(r, 1 - a)); } else { pw.lerp(vd, r * .85); qw.slerp(qd, r * .85); } wR = max(n, r); wL = max(wL, r); }
   }
   if (uzun && dold >= 0) { const r = yum(0, .12, dold) * (1 - yum(.88, 1, dold)); if (n > .3) { vd.set(-.13 * kd, my - .2, mz + .27 * kd); yon(qd, .3, .2, .92, .32); pw.lerp(vd, r * .75); qw.slerp(qd, r * .75); } else { vd.set(-.15 * kd, my - .27, mz + .24 * kd); yon(qd, .4, .12, .9, .3); pw.lerp(vd, r); qw.slerp(qd, r); } }
+  if (!sopa && D.sip > .003) { const q = D.sip * (1 - n) * (dold >= 0 ? .25 : 1); vd.set((uzun ? -.12 : -.075) * kd, my - (uzun ? .29 : .15) * kd, mz + (uzun ? .2 : .25) * kd); yon(qd, uzun ? .34 : .1, uzun ? .86 : .9, uzun ? .3 : .4, 0); pw.lerp(vd, q); qw.slerp(qd, q); wR = max(wR, q); wL = max(wL, q); } if (!sopa && D.kr > .003) { const q = D.kr, u = D.krk; pw.x += u[0] * q; pw.y += u[1] * q; pw.z += u[2] * q; } /* siper: silah göğüste hazır, kör atışta uzanır (js/siper.js) */
   wR *= w; wL *= w;
   // sağ el
   if (sopa) qh.copy(qw).multiply(qb.setFromAxisAngle(X, -PI / 2)); else qh.copy(qw).multiply(qb.setFromAxisAngle(X, -PI / 2 + T.egim)).multiply(qa.setFromAxisAngle(Z, .06));
@@ -201,3 +202,4 @@ export function silahPoz(B, W, D) {
     } kol(b, 7, PL, QL, ph, qh, pv.normalize(), min(1, wL)); parmak(b, 10, -1, (sopa ? 1.35 : T.kl) * sar, w * min(1, wL)); }
   if (W.s && dold < 0) { W.s.visible = true; W.s.position.set(0, 0, 0); }
 }
+export const TUTUS = { kol, parmak, yon }; // arac-ates.js

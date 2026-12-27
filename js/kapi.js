@@ -68,3 +68,4 @@ export class Kapi {
   ac(k) { if (!this.L.length) return; this.g.rotation.y = -this.yan * 1.12 * k; }
   sil() { if (this.L.length) this.tak(false); this.L = []; }
 }
+export const KAPI_IC = { olcu, kes, KES, yenile }; // cam açma: arac-ates.js

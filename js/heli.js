@@ -276,3 +276,4 @@ export const HELI = {
   },
 };
 export default function (K, C) { HELI.kur(K, C); K.koy('heli', HELI); }
+export { Ses as PERVANE }; // aranma.js

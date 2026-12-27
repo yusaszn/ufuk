@@ -81,7 +81,7 @@ export class Kisi {
   }
   // otururken: nefes, etrafa bakış, virajda ve frende hafif yatma. v: { don: dönüş ivmesi, iv: ileri ivme }
   canli(dt, yan, iv, sik) {
-    if (!this.Qo) { this.oturt(); return; } this.ts -= dt; this.yat = damp(this.yat, clamp(yan * .012, -.1, .1), 4, dt); this.on = damp(this.on, clamp(-iv * .008, -.06, .09), 5, dt); this.ct += dt; if (this.ts > 0) return; this.ts = sik ? 0 : .12; const b = this.B.b, t = this.ct, f = this.f, Q = this.Qo, ek = (i, x, y, z) => { b[i].quaternion.copy(Q[i]); if (z) b[i].quaternion.premultiply(q1.setFromAxisAngle(a1.set(0, 0, 1), z)); if (y) b[i].quaternion.premultiply(q1.setFromAxisAngle(Y_, y)); if (x) b[i].quaternion.premultiply(q1.setFromAxisAngle(X_, x)); };
+    if (!this.Qo) { this.oturt(); return; } if (this.ats?.(this, dt)) return; /* camdan sarkıyor: arac-ates.js */ if (this.sonAts && !this.ats) { this.sonAts = 0; this.oturt(); } this.ts -= dt; this.yat = damp(this.yat, clamp(yan * .012, -.1, .1), 4, dt); this.on = damp(this.on, clamp(-iv * .008, -.06, .09), 5, dt); this.ct += dt; if (this.ts > 0) return; this.ts = sik ? 0 : .12; const b = this.B.b, t = this.ct, f = this.f, Q = this.Qo, ek = (i, x, y, z) => { b[i].quaternion.copy(Q[i]); if (z) b[i].quaternion.premultiply(q1.setFromAxisAngle(a1.set(0, 0, 1), z)); if (y) b[i].quaternion.premultiply(q1.setFromAxisAngle(Y_, y)); if (x) b[i].quaternion.premultiply(q1.setFromAxisAngle(X_, x)); };
     const n = sin(t * 1.55 + f) * .008, bk = this.sur ? .06 * sin(t * .4) : (.42 * sin(t * .31 + f) + .2 * sin(t * .83 + f * 2)) * (sin(t * .13 + f) > -.2 ? 1 : .25), by = .07 * sin(t * .47 + f * 3); ek(1, this.on * .5 + n, 0, this.yat * .6); ek(2, n, 0, this.yat * .4); ek(4, 0, bk * .35, -this.yat * .5); ek(5, by - this.on * .5, bk * .65, -this.yat * .3); if (this.sur) this.direksiyon?.(b); this.kok.updateMatrixWorld(true); this.kir = 1;
   }
   sil() { this.bitti = 1; this.no++; this.B?.sil(); this.B = null; this.V = null; this.t = ''; }
@@ -220,9 +220,9 @@ export const YOLCU = {
   ses(o) { const b = this.b; if (b?.t !== 'otur' || this.C.mode() !== 'play' || this.C.FR()?.on) return o; const v = b.g.v; o.rpm = v.rpm; o.load = v.load; o.speed = v.speed; o.slip = o.soft = o.scrape = 0; o.nos = v.boost; o.cab = this.icte(b.V) ? .8 : .25; o.mute = false; return o; },
   // yolcu taşıyan arabada direksiyonda da gerçek kişi oturur (gövdedeki kaba sürücü gizlenir); kokpitten bakarken elleri kokpitin direksiyonunda
   suruculer(dt) {
-    const C = this.C, Y = C.yaya, S = this.S_ || (this.S_ = new Map()), cam = C.cam.position; for (const k of S.values()) k.var = 0;
+    const C = this.C, Y = C.yaya, S = this.S_ || (this.S_ = new Map()), cam = C.cam.position; for (const k of S.values()) k.var = 0; this.zorla?.(this.D); // arac-ates.js: direksiyonda silah varsa
     for (const [hs, L] of this.D) {
-      if (!L.some(Boolean)) continue; const ben = hs === 'ben', g = ben ? null : C.ghosts.get(hs), p = ben ? null : C.net.peers.get(hs), V = ben ? C.view() : g?.view, v = ben ? C.P : g?.v, id = ben ? this.car() : g?.id, D = KAB[id]?.D, ayni = ben || this.b?.id === hs; if (!V || !D?.wheel || (ben ? Y.on : p.y || p.ko) || !ayni && (C.mob || hypot(v.pos.x - cam.x, v.pos.z - cam.z) > 16)) continue;
+      if (!L.some(Boolean) && !L.zor) continue; const ben = hs === 'ben', g = ben ? null : C.ghosts.get(hs), p = ben ? null : C.net.peers.get(hs), V = ben ? C.view() : g?.view, v = ben ? C.P : g?.v, id = ben ? this.car() : g?.id, D = KAB[id]?.D, ayni = ben || this.b?.id === hs; if (!V || !D?.wheel || (ben ? Y.on : p.y || p.ko) || !ayni && !L.zor && (C.mob || hypot(v.pos.x - cam.x, v.pos.z - cam.z) > 16)) continue;
       let k = S.get(hs); if (!k) S.set(hs, k = new Kisi(1)); k.var = 1; k.giy((ben ? Y.gor?.() : p.ygk) || '', C.mob ? 2 : 1); if (!k.hazir) continue; const ic = this.icte(V); if (k.V !== V) { k.birak?.(); k.Qo = null; } if (k.car !== id || !k.Qo) { k.car = id; k.s = { x: D.hip[0], y: D.hip[1] + .02, z: D.hip[2], on: true, yan: 1, taban: D.floor, eg: (D.th || .4) - .07, diz: 9, pay: max(.7, D.E.H(D.hip[2] - .1, D.hip[0]) - D.hip[1] - .02 || 9), tir: D.K === 'tir' }; k.Qo = null; }
       if (ic && ben) { k.B.g.visible = false; continue; } k.bagla(V); if (k.t !== 'otur' || !k.Qo) k.oturt(); const I = ic ? C.ick : null, w = D.wheel, m = ben ? this.benMt(v, dt) : ayni ? this.b.mt : null;
       if (!ic) { if (k.sr?.V !== V) k.sr = Y.surKoy(V); else if (k.sr.o.geometry === V.M.trim && V.M.suruc0) k.sr.o.geometry = V.M.suruc0; } k.birak = () => { if (k.sr) { if (this.icte(k.sr.V)) C.ick.kapat(); Y.surAl(k.sr); } k.sr = null; };
@@ -294,3 +294,4 @@ export const YOLCU = {
   },
 };
 const modulBekle = () => { const bak = () => { if (M_) return; if (document.hidden || YOLCU.C.mode() !== 'play' || !YOLCU.C.net.peers.size) { setTimeout(bak, 3000); return; } modul().catch(() => setTimeout(bak, 9000)); }; setTimeout(bak, 7000); }; // odada biri varken arka planda
+export { uzan }; // iki kemikli uzanma: arac-ates.js
