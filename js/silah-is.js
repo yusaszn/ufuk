@@ -20,6 +20,7 @@ function* patlama(c, o) { // çatırtı + gövde + gümbürtü + yankılı kuyru
 }
 const o1 = V(), d1 = V(), v1 = V(), v2 = V(), v3 = V(), v4 = V(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), m1 = new THREE.Matrix4(), UST = V(0, 1, 0), ZZ = V(0, 0, 1);
 
+import { OLUM } from './olum.js';
 export class Motor {
   constructor(S, KAR, C) {
     Object.assign(this, { S, KAR, C, el: '', W: null, CAN: null, t: 0, nis: 0, na: 0, bek: 0, dold: -1, son: -9, isi: 0, geri: 0, kp: 0, ky: 0, rp: 0, ry: 0, sag: 0, ates: 0, ilk: 0, dok: 0, n: floor(random() * 60000), at: null, vr: null, uz: 30, hed: null, vur: -1, pomp: -1, kolu: -1, kos: 0, cek: 0, zoom: 0, sT: 0, H: { t: 0, n: V(), p: V(), tip: '', o: null, s: 0 }, H2: { t: 0, n: V(), p: V(), tip: '', o: null, s: 0 }, dus: new Set(), krk: 0, sesN: 0, ark: new Map(), D: {}, nm: V(), hsr: { t: 0, n: 0 }, uy: {}, y0: 0 });
@@ -121,9 +122,9 @@ export class Motor {
   // ---------- isabet: 0 bir şey yok, 1 tuttu, 2 oyuncuya zarar isteği ----------
   isabet(h, d, s, i) {
     const { C } = this, fx = C.fx, p = h.p, n = h.n, S = C.snd, uz = p.distanceTo(C.cam.position), yakin = uz < 90 && this.kotaE(), sopa = s.id === 'sopa';
-    if (h.tip === 'kisi') { this.toz(p, n, [.85, .82, .78], yakin ? 5 : 0); this.dusur(h.o, d, sopa ? 3.2 : s.id === 'pompali' ? 3.4 : 2.2); if (!i && !sopa) S.hiss(.06, .14 * this.sesUz(uz), 420, uz / 343); return 1; }
-    if (h.tip === 'oyuncu') { this.toz(p, n, [.85, .82, .78], yakin ? 5 : 0); if (!i && !sopa) S.hiss(.06, .14, 420, uz / 343); const a = this.S.acik, b = h.o.p.sl?.[3]; if (a && b) return 2; if (simdi() - (this.uyT || -99) > 9) { this.uyT = simdi(); C.toast(a ? 'Bu oyuncunun silahlı oyunu kapalı' : 'Silahlı oyunun kapalı, Ayarlar’dan açabilirsin', 3); } return 0; }
-    if (h.tip === 'hedef' && h.o.kisi) { this.toz(p, n, [.85, .82, .78], yakin ? 5 : 0); if (!i && !sopa) S.hiss(.06, .14 * this.sesUz(uz), 420, uz / 343); try { h.o.vur({ id: s.id, x: p.x, y: p.y, z: p.z, uzak: uz }); } catch (e) { console.warn('rakip', e); } return 1; }
+    if (h.tip === 'kisi') { OLUM.kan(p, n, yakin ? sopa ? 2 : 6 : 0); OLUM.vur(h.o, s, p); this.dusur(h.o, d, sopa ? 3.2 : s.id === 'pompali' ? 3.4 : 2.2); if (!i && !sopa) S.hiss(.06, .14 * this.sesUz(uz), 420, uz / 343); return 1; }
+    if (h.tip === 'oyuncu') { this.toz(p, n, [.85, .82, .78], yakin ? 5 : 0); if (!i && !sopa) S.hiss(.06, .14, 420, uz / 343); const a = this.S.acik, b = h.o.p.sl?.[3]; if (a && b) { OLUM.kan(p, n, yakin ? 4 : 0); return 2; } if (simdi() - (this.uyT || -99) > 9) { this.uyT = simdi(); C.toast(a ? 'Bu oyuncunun silahlı oyunu kapalı' : 'Silahlı oyunun kapalı, Ayarlar’dan açabilirsin', 3); } return 0; }
+    if (h.tip === 'hedef' && h.o.kisi) { OLUM.kan(p, n, yakin ? sopa ? 2 : 6 : 0); if (!i && !sopa) S.hiss(.06, .14 * this.sesUz(uz), 420, uz / 343); try { h.o.vur({ id: s.id, x: p.x, y: p.y, z: p.z, uzak: uz }); } catch (e) { console.warn('rakip', e); } return 1; }
     if (h.tip === 'hedef') { const o = h.o; if (yakin) this.kiv(p, n, 3); if (!i) S.tone(1500, 1380, .22, .14 * this.sesUz(uz), 'triangle', uz / 343); try { o.vur?.({ id: s.id, x: p.x, y: p.y, z: p.z, uzak: uz, sapma: hypot(p.x - o.x, p.y - o.y, p.z - o.z) }); } catch (e) { console.warn('hedef', e); } return 1; }
     if (h.tip === 'esya') { const o = h.o, kir = o.t === 'crate' || o.t === 'fence' || o.t === 'bench'; if (kir) this.toz(p, n, [.72, .52, .32], yakin ? 5 : 0); else if (yakin) this.kiv(p, n, 7); if (!i) kir ? S.hiss(.07, .22 * this.sesUz(uz), 700, uz / 343) : this.metal(uz); if (o.t === 'board' || o.d.fix || o.gone) return 1; C.props.wake(o); const g = (sopa ? 95 : s.id === 'pompali' ? 40 : s.id === 'durbunlu' ? 120 : 34) / (o.d.m + 9); o.vel.x += d.x * g; o.vel.z += d.z * g; o.vel.y += .35 * g; o.av.x += d.z * g * .9 + ara(-1, 1); o.av.z -= d.x * g * .9 + ara(-1, 1); o.slp = 0; return 1; }
     if (h.tip === 'araba') { this.arabaVur(h, d, s, i, yakin, uz); return 1; }
