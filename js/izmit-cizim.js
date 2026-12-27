@@ -1,4 +1,5 @@
 // İzmit dünyasının çizimi: arazi karoları, yollar, köprüler, raylar, su ve ufka kadar uzak arazi
+import { BAS, BAS2, NORM, ISIK, ISIK2, ALFA } from './islak.js';
 import { THREE, U, SKY, std, rep, canvas, tex, heightToNormal, fillNoise, wrapAt, groundTextures } from './gfx.js';
 import { clamp, rng, smooth, Noise } from './util.js';
 import { refujCiz, kamaCiz, yonLevha, darAra } from './izmit-yol.js';
@@ -79,12 +80,12 @@ function yolMat(D, tM, uLift) {
     rep(sh, 'vertexShader', '#include <begin_vertex>', `vec3 transformed=position;vWP=(modelMatrix*vec4(position,1.)).xyz;vU=aU;float tl=floor(aP.x/32.);vPa=vec4(aP.x-tl*32.,tl,aP.y*.1,aP.z/255.);
 float dc=distance(vWP.xz,cameraPosition.xz);transformed.y+=min(dc,2500.)*uLift*(aP.w>3.5?.35:1.);
 if(aP.w<3.5){vec2 o=(modelMatrix[3].xz+vec2(7168.,8896.))/256.;ivec2 t=ivec2(floor(o+.5))+ivec2(int(mod(aP.w,2.)),int(aP.w/2.));if(texelFetch(tM,t,0).r>.9)transformed=vec3(0.,-900.,0.);}`);
-    rep(sh, 'fragmentShader', '#include <common>', `#include <common>\nvarying vec3 vWP;varying vec2 vU;varying vec4 vPa;uniform sampler2DArray tY,tYN;uniform sampler2D uNoise;uniform float uWet,uTime,uNight;vec2 gB;float gR,gWl;vec3 gE;${YOLFS}`);
-    rep(sh, 'fragmentShader', '#include <map_fragment>', `{float ty=floor(vPa.x+.5),ke=1.;if(ty>19.5){ty-=19.;ke=0.;}float n=floor(vPa.y+.5),hw=vPa.z,to=vPa.w,u=vU.x,s=vU.y,au=fwidth(u)+1e-4,as=fwidth(s)+1e-4;vec2 P=vWP.xz;vec4 nA=texture2D(uNoise,P*.013),nB=texture2D(uNoise,P*.11);float dist=length(vWP-cameraPosition),yk=1.-smoothstep(30.,140.,dist);gE=vec3(0.);
+    rep(sh, 'fragmentShader', '#include <common>', `#include <common>\nvarying vec3 vWP;varying vec2 vU;varying vec4 vPa;uniform sampler2DArray tY,tYN;uniform sampler2D uNoise;uniform float uWet,uTime,uNight;vec2 gB;float gR,gWl;vec3 gE;${BAS}${YOLFS}`);
+    rep(sh, 'fragmentShader', '#include <map_fragment>', `{float ty=floor(vPa.x+.5),ke=1.,ku=0.;if(ty>22.5){ty-=23.;ku=1.;}else if(ty>19.5){ty-=19.;ke=0.;}float n=floor(vPa.y+.5),hw=vPa.z,to=vPa.w,u=vU.x,s=vU.y,au=fwidth(u)+1e-4,as=fwidth(s)+1e-4;vec2 P=vWP.xz;vec4 nA=texture2D(uNoise,P*.013),nB=texture2D(uNoise,P*.11);float dist=length(vWP-cameraPosition),yk=1.-smoothstep(30.,140.,dist);gE=vec3(0.);
 vec3 uv=vec3(P*.24,0.);bool as0=ty<4.5||ty==13.||ty==17.;if(ty==5.||ty==7.||ty==8.)uv=vec3(vU*.5,ty==5.?1.:2.);else if(ty==9.||ty==12.)uv=vec3(P*.6,3.);else if(ty==6.)uv=vec3(P*.3,4.);else if(ty==10.||ty>13.5&&ty<16.5)uv=vec3(vU*.3,5.);
 vec3 c=texture(tY,uv).rgb;gB=(texture(tYN,uv).xy*2.-1.)*(.25+.75*yk);gR=.92;float mk=0.,sr=0.;
 if(as0){c=mix(c,texture(tY,vec3(P.yx*.057,0.)).rgb,.35);c*=.72+.5*to;float nn=max(n,1.),lw=min(3.6,(2.*hw-.6)/nn);if(ty<.5||ty>4.5)lw=2.*hw/nn;float ex=2.*hw-lw*nn,uL=-hw+ex*(ty==1.?.3:.5),l=(u-uL)/lw,uR=uL+lw*nn;
-if(n>.5){float f=fract(l),w=(abs(f-.5)-.25)/.09;if(l>0.&&l<nn)c*=1.-(ty>.5?.2:.13)*exp(-w*w)*(1.-smoothstep(200.,600.,dist)*.5);
+if(n>.5){float f=fract(l),w=(abs(f-.5)-.25)/.09;iTk=exp(-w*w);if(l>0.&&l<nn)c*=1.-(ty>.5?.2:.13)*exp(-w*w)*(1.-smoothstep(200.,600.,dist)*.5);
 if(ty<.5||ty==4.){vec2 q=vec2(s/9.,(u+hw)/hw),id=floor(q);float hh=h1(id+floor(to*97.));vec2 r=abs(fract(q)-.5);if(hh>.86)c*=mix(1.,hh>.93?.84:1.13,step(r.x,.12+.3*h1(id+3.))*step(r.y,.38));}
 if(ty>.5&&ty<4.5){float i=floor(l+.5),x=(l-i)*lw,ic=(i>.5&&i<nn-.5)?1.:0.;
 if(ty==1.){mk=ic*cz(x,.075,au)*ks(s,18.,6.,as);float a=cz(u-uL+.02,.09,au);sr=a;mk=max(mk,ke*max(a,cz(u-uR,.09,au)));}
@@ -106,8 +107,8 @@ else if(ty==12.){c=mix(c*vec3(.96,.96,.97),texture(tY,vec3(P*.3,4.)).rgb,.14)*(.
 else if(ty==14.){c=vec3(.42,.43,.44)*(.8+.3*nB.r);gR=.42;}
 else if(ty==15.){float st=smoothstep(.5,.75,texture2D(uNoise,vec2(s*.09,u*.012+s*.01)).g);c*=(.86+.2*nA.r)*(1.-.28*st);}
 else if(ty==16.){c*=u<1.1?vec3(.95,.93,.85):u>4.3?vec3(.35):vec3(.8);float L=step(4.5,u)*step(u,4.72)*step(mod(s,9.),6.);gE=vec3(1.,.86,.62)*(L*5.+c*.42*(1.-.45*step(4.8,u)));gR=.7;}
-if(ty<13.5){c*=.86+.28*nA.r;}gWl=ty<13.5&&ty!=11.?1.:.35;float pud=uWet*smoothstep(.42,.62,texture2D(uNoise,P*.013).r+uWet*.12)*step(ty,10.5);c*=1.-.45*uWet*gWl;gR=mix(gR,.32,uWet*.8*gWl);gR=mix(gR,.04,pud);gWl=pud;diffuseColor.rgb=c;}`);
-    rep(sh, 'fragmentShader', '#include <roughnessmap_fragment>', 'float roughnessFactor=gR;'); rep(sh, 'fragmentShader', '#include <normal_fragment_maps>', 'normal=normalize(normal+(viewMatrix*vec4(gB.x*.55,0.,-gB.y*.55,0.)).xyz);normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,gWl*.92));'); rep(sh, 'fragmentShader', '#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gE;');
+if(ty<13.5){c*=.86+.28*nA.r;}gWl=ty<13.5&&ty!=11.?1.:.35;islan(vWP,as0&&ke>.5?smoothstep(hw-1.3,hw-.1,abs(u)):0.,iTk,ty==11.||ty==16.||ty==18.||ku>.5?0.:gWl,c,gR);diffuseColor.rgb=c;}`);
+    rep(sh, 'fragmentShader', '#include <roughnessmap_fragment>', 'float roughnessFactor=gR;'); rep(sh, 'fragmentShader', '#include <normal_fragment_maps>', 'normal=normalize(normal+(viewMatrix*vec4(gB.x*.55,0.,-gB.y*.55,0.)).xyz);' + NORM); rep(sh, 'fragmentShader', '#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gE;' + ISIK); rep(sh, 'fragmentShader', '#include <dithering_fragment>', '#include <dithering_fragment>\n' + ALFA);
   }, 'izyol' + (uLift.k || ''));
 }
 
@@ -121,7 +122,7 @@ function araziMat(G, tMap, tO, tM, tGr, uzakMi, av) { // av: {t: avlu maskesi, y
   return std({ roughness: .96, metalness: 0 }, sh => {
     Object.assign(sh.uniforms, { tG: { value: G.map }, tGN: { value: G.nrm }, tMap: { value: tMap }, tO: { value: tO }, tM: { value: tM }, tGr: { value: tGr }, tY: { value: av.y }, tAv: { value: av.t } });
     rep(sh, 'vertexShader', '#include <common>', '#include <common>\nvarying vec3 vWP,vWN;'); rep(sh, 'vertexShader', '#include <begin_vertex>', '#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz;vWN=normal;');
-    rep(sh, 'fragmentShader', '#include <common>', `#include <common>\n${ORTAK}uniform sampler2DArray tG,tGN,tY;uniform sampler2D tAv;vec3 gN;float gR;
+    rep(sh, 'fragmentShader', '#include <common>', `#include <common>\n${ORTAK}uniform sampler2DArray tG,tGN,tY;uniform sampler2D tAv;vec3 gN;float gR;float iv=0.;uniform float uTime;${uzakMi === 0 ? BAS2 : ''}
 #define TG(t,p,sc,L) textureGrad(t,vec3((p)*(sc),L),dFdx(p)*(sc),dFdy(p)*(sc))`);
     rep(sh, 'fragmentShader', '#include <map_fragment>', `{vec2 P=vWP.xz;ivec2 kr=ivec2(floor((P+vec2(7168.,8896.))/256.));float mm=(kr.x>=0&&kr.y>=0&&kr.x<56&&kr.y<70)?texelFetch(tM,kr,0).r:0.;
 ${uzakMi === 2 ? 'if(mm>.3)discard;' : uzakMi === 1 ? 'if(mm>.9)discard;' : ''}
@@ -133,10 +134,10 @@ if(uz<1.){float sl=1.-normalize(vWN).y,near=1.-smoothstep(40.,190.,dist);vec2 p2
 vec4 c=LAY(0.,.23);float cz;vec3 tt=tarla(P,cz);c.rgb*=mix(vec3(1.),vec3(.62,.66,.52),lc.g);c.rgb*=mix(vec3(1.),vec3(.84,.97,.7),lc.a);c.rgb*=mix(vec3(1.),tt*1.12,lc.b);c.rgb=mix(c.rgb,dot(c.rgb,vec3(.33))*vec3(1.3,1.2,.74),(.25+.75*(1.-lc.a)*(1.-lc.g))*smoothstep(.38,.72,nA.r*.7+nB.g*.3)*.7);
 c.rgb*=mix(vec3(.74,.83,.7),vec3(1.07,1.03,.95),smoothstep(.34,.66,nB.b*.55+nA.g*.45));c.rgb=mix(vec3(dot(c.rgb,vec3(.35,.5,.15))),c.rgb,.8)*vec3(.98,.97,.98);vec3 n=TG(tGN,P,.23,0.).xyz;float urb=lc.r,wd=clamp(smoothstep(.3,1.05,urb*.9+(nB.b-.5)*.9)*.85+lc.b*step(tt.y,.8)*(1.-cz)*.9+smoothstep(.6,.95,nA.b*.6+nB.r*.4)*.4+lc.g*.3,0.,1.),wr=smoothstep(.24,.4,sl+(nB.r-.5)*.12),wa=smoothstep(.7,.1,vWP.y+(nB.g-.5)*.8);
 vec3 ut=mix(vec3(.86,.88,.84),vec3(.92,1.06,1.3),max(urb,.35));BL(1.,.31,wd,ut)BL(3.,.2,wa,vec3(.8,.82,.84))BL(2.,.085,wr,vec3(.95,.92,.86))
-c.rgb*=(.76+.48*nA.r)*(.86+.28*nB.g);{vec2 bm=${uzakMi === 0 ? 'texture2D(tAv,(P+vec2(7168.,8896.))/2048.).rg' : 'vec2(0.,.3)'};float pv=max(bm.r,smoothstep(.7,.86,urb)*.85*(1.-lc.a))+(nB.b-.5)*.5+(nA.g-.5)*.3;pv=smoothstep(.36,.56,pv)*step(.7,vWP.y)*(1.-wr);if(pv>.01){vec3 pc=mix(textureGrad(tY,vec3(P*.19,5.),dFdx(P)*.19,dFdy(P)*.19).rgb*vec3(.8,.78,.74),textureGrad(tY,vec3(P*.36,1.),dFdx(P)*.36,dFdy(P)*.36).rgb*vec3(.86,.84,.8),smoothstep(.42,.58,bm.g));pc*=.72+.4*nB.r+.22*(nA.b-.5);c.rgb=mix(c.rgb,pc/((.76+.48*nA.r)*(.86+.28*nB.g)),pv);n=mix(n,vec3(.5,.5,1.),pv*.8);}}
-float wt=uWet*.6+smoothstep(.9,.0,vWP.y)*.5;c.rgb*=1.-.42*min(wt,1.);gR=mix(.95,.45,min(wt,1.)*.7);diffuseColor.rgb=mix(c.rgb,cu*(1.-.3*uWet),uz);gN=vec3((n.xy*2.-1.)*(.25+.75*near)*1.15*(1.-uz),0.);}else diffuseColor.rgb=cu*(1.-.3*uWet);`}}`);
+c.rgb*=(.76+.48*nA.r)*(.86+.28*nB.g);{vec2 bm=${uzakMi === 0 ? 'texture2D(tAv,(P+vec2(7168.,8896.))/2048.).rg' : 'vec2(0.,.3)'};float pv=max(bm.r,smoothstep(.7,.86,urb)*.85*(1.-lc.a))+(nB.b-.5)*.5+(nA.g-.5)*.3;pv=smoothstep(.36,.56,pv)*step(.7,vWP.y)*(1.-wr);if(pv>.01){vec3 pc=mix(textureGrad(tY,vec3(P*.19,5.),dFdx(P)*.19,dFdy(P)*.19).rgb*vec3(.8,.78,.74),textureGrad(tY,vec3(P*.36,1.),dFdx(P)*.36,dFdy(P)*.36).rgb*vec3(.86,.84,.8),smoothstep(.42,.58,bm.g));pc*=.72+.4*nB.r+.22*(nA.b-.5);c.rgb=mix(c.rgb,pc/((.76+.48*nA.r)*(.86+.28*nB.g)),pv);n=mix(n,vec3(.5,.5,1.),pv*.8);iv=pv;}}
+float wt=uWet*.6+smoothstep(.9,.0,vWP.y)*.5;c.rgb*=1.-.42*min(wt,1.);gR=mix(.95,.45,min(wt,1.)*.7);${uzakMi === 0 ? 'if(iv>.05){c.rgb/=1.-.3*min(wt,1.);islan(vWP,0.,0.,iv*(1.-uz),c.rgb,gR);}' : ''}diffuseColor.rgb=mix(c.rgb,cu*(1.-.3*uWet),uz);gN=vec3((n.xy*2.-1.)*(.25+.75*near)*1.15*(1.-uz),0.);}else diffuseColor.rgb=cu*(1.-.3*uWet);`}}`);
     if (uzakMi === 2) rep(sh, 'fragmentShader', 'vec3 gN;float gR;', 'vec3 gN,vWNo;float gR;');
-    rep(sh, 'fragmentShader', '#include <roughnessmap_fragment>', 'float roughnessFactor=gR;'); rep(sh, 'fragmentShader', '#include <normal_fragment_maps>', uzakMi === 2 ? 'normal=normalize((viewMatrix*vec4(vWNo,0.)).xyz);' : 'normal=normalize(normal+(viewMatrix*vec4(gN.x,0.,-gN.y,0.)).xyz);');
+    rep(sh, 'fragmentShader', '#include <roughnessmap_fragment>', 'float roughnessFactor=gR;'); rep(sh, 'fragmentShader', '#include <normal_fragment_maps>', uzakMi === 2 ? 'normal=normalize((viewMatrix*vec4(vWNo,0.)).xyz);' : 'normal=normalize(normal+(viewMatrix*vec4(gN.x,0.,-gN.y,0.)).xyz);' + (uzakMi === 0 ? NORM : '')); if (uzakMi === 0) { rep(sh, 'fragmentShader', '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + ISIK2); rep(sh, 'fragmentShader', '#include <dithering_fragment>', '#include <dithering_fragment>\n' + ALFA); }
   }, 'izarz' + (uzakMi || 0));
 }
 
@@ -279,10 +280,10 @@ export class IzmitView {
     for (let i = seg.s[T]; i < seg.s[T + 1]; i++) {
       if (++nv % (orta ? 160 : 60) === 0) { yield; if (!orta && this._Lk !== T) { this.yerel(tx, tz); } } this._Lk = T;
       const q = seg.o[i], w = d.ways[Zz.way[q]], c = w.c, kd = c === 12 ? 0 : W.K ? W.K[w.s0 + q - w.a] : w.br; if (orta && kd === 2) continue; if (orta && (c === 8 || c === 9 || (this.mob && c === 7)) || c === 9 && !kd && W.carsi?.ser?.(w.s0 + q - w.a)) continue; this.gonye(q, w, A, !orta); this.gonye(q + 1, w, B, !orta); const L = Math.hypot(B.x - A.x, B.z - A.z); if (L < .05) continue; this.parca(A, B, L);
-      const hw = w.hw, h10 = Math.min(255, Math.round(hw * 10)), ty = tip[w.i], tn = ton[w.i], a = ty + 32 * Math.min(7, w.lanes), s0 = S[q], k0 = orta ? .3 : KOT(c), P = (t0, t1, o1, y1, u1, o2, y2, u2, tp, e1, e2) => this.par(E, A, B, L, s0, t0, t1, o1, y1, u1, o2, y2, u2, tp, h10, tn, sah, e1, e2);
+      const hw = w.hw, h10 = Math.min(255, Math.round(hw * 10)), ty = tip[w.i], tn = ton[w.i], a = ty + (kd === 2 && ty < 6 ? 23 : 0) + 32 * Math.min(7, w.lanes), s0 = S[q], k0 = orta ? .3 : KOT(c), P = (t0, t1, o1, y1, u1, o2, y2, u2, tp, e1, e2) => this.par(E, A, B, L, s0, t0, t1, o1, y1, u1, o2, y2, u2, tp, h10, tn, sah, e1, e2);
       if (c === 10) { const r = 2.3; if (orta) P(0, 1, -r, k0, -r, r, k0, r, 9); else { P(0, 1, -1.55, .12, -1.55, 1.55, .12, 1.55, 9); if (!kd) { P(0, 1, -2.6, -.4, 2.6, -1.55, .12, 1.55, 9); P(0, 1, 1.55, .12, 1.55, 2.6, -.4, 2.6, 9); } else { P(0, 1, -hw - .9, .1, 0, -1.55, .12, .9, 15); P(0, 1, 1.55, .12, 0, hw + .9, .1, .9, 15); } for (const e of [-.7175, .7175]) { P(0, 1, e - .036, .12, 0, e - .036, .28, .1, 14); P(0, 1, e - .036, .28, 0, e + .036, .28, .1, 14); P(0, 1, e + .036, .28, 0, e + .036, .12, .1, 14); } } }
       else if (c === 12) { if (W.waterY((A.x + B.x) / 2, (A.z + B.z) / 2) > -50) continue; const y = orta ? k0 - .3 : -.42; P(0, 1, -hw, y, -hw, hw, y, hw, a); }
-      else if (!orta && ty >= 1 && ty <= 3) { // başka yolla iç içe geçen yerde kenar çizgisi kesilir (tip 20-22)
+      else if (!orta && kd !== 2 && ty >= 1 && ty <= 3) { // başka yolla iç içe geçen yerde kenar çizgisi kesilir (tip 20-22)
         const n = L > 5 ? Math.min(8, Math.ceil(L / 4)) : 1, ort = i => { const F = this.cerceve(A, B, L, i / n, this._F || (this._F = {})); for (const y of [-1, 1]) if (this.ustunde(F.x + F.mx * hw * y, F.z + F.mz * hw * y, F.y, w, -.3)) return 1; return 0; }; let t0 = 0, p = ort(0), son = -1; for (let i = 1; i <= n; i++) { const c2 = ort(i), g = p || c2 ? 1 : 0; if (son >= 0 && g !== son) { P(t0, (i - 1) / n, -hw, k0, -hw, hw, k0, hw, son ? a + 19 : a); t0 = (i - 1) / n; } son = g; p = c2; } P(t0, 1, -hw, k0, -hw, hw, k0, hw, son ? a + 19 : a); }
       else if (c === 9 && !orta && !kd && this.yaya(E, A, B, L, w, s0, k0, a, h10, tn, sah)) continue;
       else P(0, 1, -hw, k0, -hw, hw, k0, hw, a);
@@ -353,7 +354,7 @@ export class IzmitView {
     const kutu = (a, b, y0, y1) => { if (E.v + 20 > E.n) E.buyut(); const c = [[a, b], [a, -b], [-a, -b], [-a, b]].map(([p, q]) => [x + dx * p - dz * q - this.ox, z + dz * p + dx * q - this.oz]); for (let i = 0; i < 4; i++) { const p = c[i], q = c[(i + 1) % 4], l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1]) / l * -1, nn = (q[0] - p[0]) / l * -1, v = E.v, sg = nx * ((p[0] + q[0]) / 2 - x + this.ox) + nn * ((p[1] + q[1]) / 2 - z + this.oz) > 0 ? 1 : -1; for (const [r, y] of [[p, y0], [q, y0], [p, y1], [q, y1]]) E.nok(r[0], y, r[1], nx * sg, 0, nn * sg, y - y0, r === p ? 0 : l, 15, 0, 128, 255); E.uc(v, v + 1, v + 3); E.uc(v, v + 3, v + 2); E.uc(v, v + 3, v + 1); E.uc(v, v + 2, v + 3); } };
     kutu(a * .6, b, y0, y1 - .7); kutu(a * .85, b * 1.35, y1 - .8, y1 + .02);
   }
-  tunel(E, w, q, A, B, L, P, orta, hw) { const o = hw + .7, H = 5.3; if (orta) return; P(0, 1, -o, 0, 0, -hw, KOT(w.c), .6, 8); P(0, 1, hw, KOT(w.c), .6, o, 0, 0, 8); P(0, 1, -o, 4.4, 4.4, -o, 0, 0, 16); P(0, 1, o, 0, 0, o, 4.4, 4.4, 16); P(0, 1, -o * .7, H, 5.4, -o, 4.4, 4.4, 16); P(0, 1, o * .7, H, 5.4, -o * .7, H, 5.4, 16); P(0, 1, o, 4.4, 4.4, o * .7, H, 5.4, 16); }
+  tunel(E, w, q, A, B, L, P, orta, hw) { const o = hw + .7, H = 5.3; if (orta) return; P(0, 1, -o, 0, 0, -hw, KOT(w.c), .6, 31); P(0, 1, hw, KOT(w.c), .6, o, 0, 0, 31); P(0, 1, -o, 4.4, 4.4, -o, 0, 0, 16); P(0, 1, o, 0, 0, o, 4.4, 4.4, 16); P(0, 1, -o * .7, H, 5.4, -o, 4.4, 4.4, 16); P(0, 1, o * .7, H, 5.4, -o * .7, H, 5.4, 16); P(0, 1, o, 4.4, 4.4, o * .7, H, 5.4, 16); }
 
   // ---------- kavşak dolgusu: kollar arası köşeler yuvarlatılır, çizgiler örtülür ----------
   coz(n) { let c = this._coz.get(n); if (c === undefined) this._coz.set(n, c = this.coz0(n)); return c; }

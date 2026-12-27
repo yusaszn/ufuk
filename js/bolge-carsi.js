@@ -3,6 +3,7 @@
 // 2) yaya sokaklarına bakan zemin katlar dükkân olur: vitrin (içi derinlikli), tabela, tente, asma tabela, önündeki eşya. Dükkânın türü o noktadaki gerçek türdür (POI: x, z, tür), adlar uydurmadır
 // 3) çınar halkaları, tezgâhlar, motosikletler, bisikletlikler, güvercinler
 // izmit-bina.js kancaları: W.carsi.yak (yaya sokağına bakan cephe), W.carsi.vit (kurulan dükkân cephesi). Hepsi yaklaşınca, karede en çok ~2 ms çalışarak kurulur.
+import { BAS, NORM, ISIK, ALFA } from './islak.js';
 import { isyeriKes } from './isyeri-yer.js';
 import { THREE, std, rep } from './gfx.js';
 import { rng, clamp } from './util.js';
@@ -65,13 +66,13 @@ export default (A, { W, mob, scene }) => {
   const uA = { value: null }, uP = { value: null }, bos1 = new THREE.DataTexture(new Uint8Array([120, 118, 112, 255]), 1, 1); bos1.needsUpdate = true; uA.value = uP.value = bos1;
   const dosMat = std({ roughness: .9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }, sh => {
     sh.uniforms.tP = uP; rep(sh, 'vertexShader', '#include <common>', '#include <common>\nattribute float aS;varying float vS;varying vec3 vWP;'); rep(sh, 'vertexShader', '#include <begin_vertex>', '#include <begin_vertex>\nvS=aS;vWP=(modelMatrix*vec4(position,1.)).xyz;transformed.y+=min(distance(vWP,cameraPosition),900.)*.0007;');
-    rep(sh, 'fragmentShader', '#include <common>', '#include <common>\nvarying float vS;varying vec3 vWP;uniform sampler2D tP,uNoise;uniform float uWet,uNight;float dR;float hq(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}');
+    rep(sh, 'fragmentShader', '#include <common>', '#include <common>\nvarying float vS;varying vec3 vWP;uniform sampler2D tP,uNoise;uniform float uWet,uNight;uniform float uTime;float dR;' + BAS + 'float hq(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}');
     rep(sh, 'fragmentShader', '#include <map_fragment>', `if(vS<0.)discard;{vec2 P=mat2(.9781,.2079,-.2079,.9781)*vWP.xz;vec2 aa=fwidth(P)+1e-4;vec3 c=texture2D(tP,P/3.6).rgb;vec4 nA=texture2D(uNoise,vWP.xz*.013),nB=texture2D(uNoise,vWP.xz*.09);
 vec2 b=abs(fract(P/vec2(7.2,7.2)+.5)-.5)*7.2,k=clamp((.3-b)/aa+.5,0.,1.);float bn=max(k.x,k.y),uz=1.-smoothstep(.6,2.4,max(aa.x,aa.y));c=mix(c,c*vec3(.56,.565,.58),bn*uz*.85);
 float kn=clamp((.26-vS)/(fwidth(vS)+1e-4)+.5,0.,1.);c=mix(c,vec3(.46,.455,.44)*(.85+.3*nB.r),kn);
 vec2 id=floor(P/11.),q=(fract(P/11.)-.5)*11.;q-=(vec2(hq(id),hq(id+7.))-.5)*8.;float r=length(q),e=fwidth(r)+1e-3;if(hq(id+3.)>.72){float d=clamp((.36-r)/e+.5,0.,1.);c=mix(c,vec3(.1,.1,.105)*(1.+.6*step(.5,fract(q.x*9.))*step(.5,fract(q.y*9.))),d);}
-c*=(.84+.3*nA.r)*vec3(1.05,1.,.93);c*=1.-.16*smoothstep(.55,.8,nB.g);c*=1.-.42*uWet;float pd=uWet*smoothstep(.5,.66,nA.r+uWet*.1);dR=mix(.88,.34,uWet*.8);dR=mix(dR,.05,pd);diffuseColor.rgb=c;}`);
-    rep(sh, 'fragmentShader', '#include <roughnessmap_fragment>', 'float roughnessFactor=dR;'); rep(sh, 'fragmentShader', '#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.72,.42)*uNight*(.16+.2*(1.-smoothstep(.6,3.9,vS)));');
+c*=(.84+.3*nA.r)*vec3(1.05,1.,.93);c*=1.-.16*smoothstep(.55,.8,nB.g);dR=.88;islan(vWP,smoothstep(1.2,.3,vS)*.5,0.,1.,c,dR);diffuseColor.rgb=c;}`);
+    rep(sh, 'fragmentShader', '#include <roughnessmap_fragment>', 'float roughnessFactor=dR;'); rep(sh, 'fragmentShader', '#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.72,.42)*uNight*(.05+.07*(1.-smoothstep(.6,3.9,vS)));' + ISIK); rep(sh, 'fragmentShader', '#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + NORM); rep(sh, 'fragmentShader', '#include <dithering_fragment>', '#include <dithering_fragment>\n' + ALFA);
   }, 'carsidos');
   // kip: 0 düz renk 1 atlas (gece ışıklı) 2 vitrin 3 çizgili tente 4 lamba 5 tezgâh (meyve)
   const dukMat = std({ roughness: .8, metalness: 0 }, sh => {

@@ -143,6 +143,9 @@ const cizYazi = (g, k) => { // k: tür:metin ; göz 256x64
   else { const [a, b, z, r] = AFIS[+s % AFIS.length], dik = t === 'R'; g.save(); if (dik) g.scale(256 / 96, 64 / 140); const W2 = dik ? 96 : 256, H2 = dik ? 140 : 64, gr = g.createLinearGradient(0, 0, W2, H2); gr.addColorStop(0, z); gr.addColorStop(1, '#101418'); g.fillStyle = gr; g.fillRect(0, 0, W2, H2); g.fillStyle = r; g.globalAlpha = .9; g.beginPath(); if (dik) { g.arc(48, 46, 25, 0, 7); g.fill(); g.globalAlpha = 1; yz(a, 48, 92, 22, '#fff', 84); yz(b, 48, 112, 12, r, 84); yz('KOCAELİ', 48, 131, 7, '#d5dadd', 60); } else { g.arc(38, 32, 21, 0, 7); g.fill(); g.globalAlpha = 1; yz(a, 160, 22, 28, '#fff', 170); yz(b, 160, 46, 17, r, 170); } g.restore(); }
 };
 
+import { GI } from './gece-isik.js';
+// tür: [yanal, ileri kayma, boy, r, g, b, tip, yarıçap, yarı uzunluk]; ışık yerdeki parçayla birlikte gelir gider
+const ISIKLI = { lmb: [0, 0, 3.9, 1.05, .74, .42, 4, 15, 0], psk: [0, 0, 2.7, .8, .84, .88, 4, 10, 0], tak: [0, 0, 2.5, .8, .74, .6, 4, 9, 0], buf: [0, 1.3, 2.1, 1, .82, .56, 1, 9, 1.3], pet: [0, 0, 5, 2.1, 2.1, 2.15, 4, 26, 0], tot: [0, .5, 3, .5, .62, .9, 1, 9, 1], bil: [0, .6, 3.2, .6, .6, .62, 1, 11, 2.6], dir: [0, 0, 2.6, .5, .5, .5, 4, 7, 0], per: [0, 0, 3.2, .75, .8, .86, 4, 12, 0] };
 export default (A, { W, mob, scene, Q, yok = new Set() }) => {
   if (!scene) return; const { x0: X0, z0: Z0 } = W, TS = 256, KS = mob ? .62 : 1, al = (s, i) => parseInt(s.slice(i, i + 3), 36) / 2, al2 = (s, i) => parseInt(s.slice(i, i + 2), 36);
   // ---------- malzeme ----------
@@ -173,7 +176,7 @@ export default (A, { W, mob, scene, Q, yok = new Set() }) => {
   const icP = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
   const duz = r => { const z = W.waterY(r[0], r[1]); return z < -500 || W.h(r[0], r[1]) > z + .3; };
   // ---------- kayıtlar ----------
-  let T = null; const koy = (t, x, y, z, yaw, r, sx = 1, sy = 1, sz = 1, ex = 0, ez = 0) => { const c = Math.cos(yaw), s = Math.sin(yaw), L = T.R[t] || (T.R[t] = []); L.push(c * sx, ex, -s * sx, 0, 0, sy, 0, 0, s * sz, ez, c * sz, 0, x, y, z, 1, r ? r[0] : 1, r ? r[1] : 1, r ? r[2] : 1, 0); };
+  let T = null; const koy = (t, x, y, z, yaw, r, sx = 1, sy = 1, sz = 1, ex = 0, ez = 0) => { const c = Math.cos(yaw), s = Math.sin(yaw), L = T.R[t] || (T.R[t] = []); if (t === 'ot0' || t === 'ot1' || t === 'ot2') GI.park([c * sx, ex, -s * sx, 0, 0, sy, 0, 0, s * sz, ez, c * sz, 0, x, y, z, 1]); if (ISIKLI[t] && T.R) { const q = ISIKLI[t]; GI.karo('s' + t + Math.round(x * 2) + '_' + Math.round(z * 2), [x + s * q[1], y, z + c * q[1], q[2], q[3], q[4], q[5], q[6], s, c, q[7], q[8]]); } L.push(c * sx, ex, -s * sx, 0, 0, sy, 0, 0, s * sz, ez, c * sz, 0, x, y, z, 1, r ? r[0] : 1, r ? r[1] : 1, r ? r[2] : 1, 0); };
   const yazi = (k, x, y, z, yaw, w, h, o = 0, R = 150) => T.Y.push({ k, x: x + Math.sin(yaw) * o, y, z: z + Math.cos(yaw) * o, yaw, w, h, R }), iki = (k, x, y, z, yaw, w, h, o, R) => { yazi(k, x, y, z, yaw, w, h, o, R); yazi(k, x, y, z, yaw + Math.PI, w, h, o, R); };
   const yerel = (x, z, yaw, u, v) => [x + u * Math.cos(yaw) + v * Math.sin(yaw), z - u * Math.sin(yaw) + v * Math.cos(yaw)];
   const kutuC = (x, z, hx, hz, yaw, y, h) => W.addBox(x, z, hx, hz, yaw, y - .6, y + h, { esya: 1 }), silC = (x, z, r, y, h) => W.addCyl(x, z, r, y - .6, y + h, { esya: 1 });
