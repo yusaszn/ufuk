@@ -20,7 +20,7 @@ const dat = (v, d = .12, f = 1, at = 0) => { if (v < .008) return; C.snd.tone(41
 
 // ---------- kişi: kaldırımda duran, yürüyen, koşan biri ----------
 const KODLAR = ['011107010', '103207300', '023534100', '121123100', '031025220', '101414200', '002219100', '112521000', '010001120', '133006200', '002323300', '122011300'];
-const kodSec = cins => { const L = C.halk()?.kodlar?.length ? C.halk().kodlar : KODLAR, q = L.filter(k => cins === undefined || typeof k !== 'string' || k[0] === String(cins)); return sec(q.length ? q : L); };
+const kodSec = cins => { const h = C.halk(); if (I.cs && h?.CS?.olayKisi) return h.CS.olayKisi(h, cins); const L = C.halk()?.kodlar?.length ? C.halk().kodlar : KODLAR, q = L.filter(k => cins === undefined || typeof k !== 'string' || k[0] === String(cins)); return sec(q.length ? q : L); };
 export class Kisi {
   constructor(kod) { const B = this.B = new I.Beden(C.scene, kod, 2); this.H = new I.H(B); B.gor(false); this.pos = { x: 0, y: 0, z: 0 }; this.a = this.yy = 0; this.yol = []; this.hiz = 1.4; this.S = { v: 0, on: 1, vy: 0, don: 0, st: 0, iv: 0, vx: 0, vz: 0, kt: 0, bx: 0, by: 0, yuk: .13 }; this.kol = ''; this.ke = 0; this.t = R01() * 9; this.sT = 0; this.gor = this.hazir = 0; const ok = () => { this.hazir = 1; }; this.soz = Promise.resolve(B.soz).then(() => C.halk()?.derle?.(B.g)).then(ok, ok); OL.kisi++; this.zem = (lx, lz) => { const c = cos(this.a), s = sin(this.a); return this.zemin(this.pos.x + lx * c + lz * s, this.pos.z - lx * s + lz * c) - this.yy; }; }
   zemin(x, z) { return W.ground(x, z, this.pos.y + .8).y; }
@@ -220,4 +220,4 @@ export class Dugun {
 }
 
 export const TUR = { yolda: Yolda, kapkac: Kapkac, isik: Isik, kedi: Kedi, dugun: Dugun };
-export async function kur(C_, OL_) { C = C_; W = C.W; OL = OL_; const [a, h] = await Promise.all([import('./insan.js'), import('./hareket.js')]); I = { Beden: a.Beden, H: h.Hareket }; return TUR; }
+export async function kur(C_, OL_) { C = C_; W = C.W; OL = OL_; const [a, h] = await Promise.all([import('./halk-cesit.js').then(m => m.halkYukle(0).then(() => m), () => import('./insan.js')).catch(() => import('./insan.js')), import('./hareket.js')]); I = { Beden: a.Beden, H: h.Hareket, cs: !!a.halkYukle }; return TUR; }

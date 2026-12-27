@@ -74,7 +74,7 @@ const head = new THREE.SpotLight(0xffffff, 0, 150, 1.2, 0, 1.1); head.castShadow
 const hF = new THREE.Vector3(), hU = new THREE.Vector3(), hD = new THREE.Vector3(), hR = new THREE.Vector3();
 const P_ = P, V_ = () => view; function aimHead(hl, wet) { const P = YOLCU.araba || P_, view = YOLCU.gorunus || V_();
   const fl = P.lt & 16, m = fl ? Math.max(hl, .8) : hl, f = P.lt & 1 ? .1 + .4 * Math.min(hl, 1) : 0, I = m + f, g = view.g; hF.set(0, 0, 1).applyQuaternion(g.quaternion); hU.set(0, 1, 0).applyQuaternion(g.quaternion);
-  head.intensity = I > .05 ? I * (900 + 500 * wet) * LED[SV.led][2] : 0; head.color.set(view?.farRenk || LED[SV.led][1]);
+  head.intensity = I > .05 ? I * (view?.hsrFar ?? 1) * (900 + 500 * wet) * LED[SV.led][2] : 0; head.color.set(view?.farRenk || LED[SV.led][1]);
   head.position.copy(g.position).addScaledVector(hF, P.s.L * .42).addScaledVector(hU, .22); hD.copy(hF).multiplyScalar(22).addScaledVector(hU, -.34); head.target.position.copy(head.position).add(hD); hD.normalize();
   const l = Math.hypot(hD.x, hD.z); hR.set(-hD.z, 0, hD.x).multiplyScalar(1 / Math.max(l, 1e-4)); const c = hU.dot(hR); hR.cross(hD); const ro = l > 1e-3 ? Math.atan2(c, hU.dot(hR)) : 0;
   head.angle = Math.acos(clamp(ro / Math.PI, -1, 1) * .98); const k = (I > 0 ? f / I : 0) * .9 + .05; head.penumbra = 1 - Math.acos(fl ? -k : k) / head.angle;
@@ -100,7 +100,7 @@ let perT = 0, perN = 0; async function perde(ad, is) {
   await bekle(70); if (n !== perN) return; g.classList.add('bit'); await bekle(280); if (n === perN) { g.hidden = true; g.classList.remove('bit'); }
 }
 async function cevre(f) { await D.warm(P.pos, f, 1); if (IZ && MI.c) { const p = P.pos; yk.it = null; yk.b ||= yTuv(); for (const _ of yakHazir(yk.b, Math.round(p.x), Math.round(p.z))) await nefes(); [yk.a, yk.b] = [yk.b, yk.a]; } }
-const reset = () => { if (race.on) { const q = race.P, i = race.pi; teleport(q.x[i], q.z[i], Math.atan2(q.dx[i], q.dz[i]), rotaY(q, i)); return; } const tun = IZ && W.inTunnel(P.pos.x, P.pos.z, P.pos.y), r = W.nearestRoad(P.pos.x, P.pos.z, IZ ? q => W.C[q] < 8 && W.ok[W.sa[q]] && W.ok[W.sb[q]] && (tun ? W.K[q] === 2 : W.K[q] !== 2 && (W.K[q] !== 1 || W.S[q * 8 + 5] + W.S[q * 8 + 6] / 2 < P.pos.y + 3)) : undefined, P.yaw); if (IZ) { if (r) teleport(r.x, r.z, r.yaw, r.y); return; } const d = Math.cos(r.yaw - P.yaw) < 0 ? r.yaw + Math.PI : r.yaw; teleport(r.x, r.z, d); };
+const reset = () => { KAR.hasar?.sifir(); if (race.on) { const q = race.P, i = race.pi; teleport(q.x[i], q.z[i], Math.atan2(q.dx[i], q.dz[i]), rotaY(q, i)); return; } const tun = IZ && W.inTunnel(P.pos.x, P.pos.z, P.pos.y), r = W.nearestRoad(P.pos.x, P.pos.z, IZ ? q => W.C[q] < 8 && W.ok[W.sa[q]] && W.ok[W.sb[q]] && (tun ? W.K[q] === 2 : W.K[q] !== 2 && (W.K[q] !== 1 || W.S[q * 8 + 5] + W.S[q * 8 + 6] / 2 < P.pos.y + 3)) : undefined, P.yaw); if (IZ) { if (r) teleport(r.x, r.z, r.yaw, r.y); return; } const d = Math.cos(r.yaw - P.yaw) < 0 ? r.yaw + Math.PI : r.yaw; teleport(r.x, r.z, d); };
 // ---------- kir: çamur (dirt) ve toz (dust), 0..1 ----------
 let kirT = 0; function kir(dt) {
   let c = 0, t = 0; for (const w of P.wh) if (w.on) { const s = w.surf; if (s >= 2 && s <= 4) c += .25; if (s === 2 || s === 4) t += .25; } const h = clamp((P.speed - 3) / 22, 0, 1), su = P.water > .4;

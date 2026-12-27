@@ -32,6 +32,7 @@ Object.assign(SPECS, { itf: { ...base, name: 'Arazöz', cls: 'İtfaiye', desc: '
 surusEk(SPECS, base); // sonradan eklenen arabalar (arabalar.js)
 const tut = (s, f, wet) => SURF_MU[f] * (f < 2 ? s.road * (1 - .19 * wet) : s.off); // zeminin bu araçtaki tutuşu
 let Q = 0, A = 0; const AY0 = { g: 0, a: 0, b: 1, o: 1, p: 1, f: 1 }; // this.ay: motor ve fren ayarı (motorses.js)
+export const CARP = { f: null }; // js/hasar.js: f(araç, x, z, nx, nz, hız, öbürü, y)
 export class Vehicle {
   constructor(world, spec) {
     this.w = world; this.pos = V(); this.q = qYaw(0); this.vel = V(); this.av = V(); this.pp = V(); this.pq = qYaw(0);
@@ -96,7 +97,7 @@ export class Vehicle {
     if (pat) rpm = lerp(s.eng.idle, red * (.8 + .035 * Math.sin(this.ptt = (this.ptt || 0) + dt * 31)), this.pg * Math.min(1, .35 + thr * .65)); this.rpm = lerp(this.rpm, rpm, 1 - Math.exp(-dt * 22));
     if (this.shiftT <= 0 && this.gear > 0 && nOn > 1) { const top = low ? 3 : s.gears.length; if (rpmV > red * (.9 + .06 * thr) && this.gear < top) { this.gear++; this.shiftT = .16; this.events.push(['shift', 1]); } else if (this.gear > 1 && rpmV * s.gears[this.gear - 2] / s.gears[this.gear - 1] < red * (.5 + .22 * thr)) { this.gear--; this.shiftT = .12; } }
     let boost = 0; if (inp.n && this.nitro > 0 && thr > .1 && this.gear > 0) { boost = 1; this.nitro = Math.max(0, this.nitro - dt * .2); } this.boost = boost;
-    let T = this.shiftT > 0 ? 0 : thr * s.tq * this.torque(rpm) * (1 + boost * .55) * (s.pw || 1); if (rpm >= red) T = 0;
+    let T = this.shiftT > 0 ? 0 : thr * s.tq * this.torque(rpm) * (1 + boost * .55) * (s.pw || 1) * (this.hg ?? 1); if (rpm >= red) T = 0;
     T -= (1 - thr) * s.tq * .11 * Math.min(1, rpm / red + .05) * Math.sign(drv * gr || 0) * (Math.abs(drv) > 1 ? 1 : 0) * (low ? 1.8 : 1); this.load = thr;
     let Tw = T * gr * .9;
     // çekiş kontrolü
@@ -161,7 +162,7 @@ export class Vehicle {
       if (d <= 0 || d > 2.5) continue; const { nx, ny, nz } = g, v = this.vel, a = this.av, rx = r.x, ry = r.y, rz = r.z, vx = v.x + a.y * rz - a.z * ry, vy = v.y + a.z * rx - a.x * rz, vz = v.z + a.x * ry - a.y * rx, vn = vx * nx + vy * ny + vz * nz;
       p.x += nx * d * .22; p.y += ny * d * .22; p.z += nz * d * .22; if (vn < 0) {
         const j = -vn * 1.12 * s.m * .3; this.impulse(nx * j, ny * j, nz * j, rx, ry, rz); const tx = vx - nx * vn, ty = vy - ny * vn, tz = vz - nz * vn, tl = Math.hypot(tx, ty, tz); if (tl > .1) { const f = Math.min(j * (top ? .42 : .22), tl * s.m * .2) / tl; this.impulse(-tx * f, -ty * f, -tz * f, rx, ry, rz); this.scrape = Math.max(this.scrape, tl); this.sx = p.x + rx; this.sy = p.y + ry; this.sz = p.z + rz; }
-        if (vn < -2.5) this.events.push(['hit', -vn * .6, p.x + rx, p.y + ry, p.z + rz]);
+        if (vn < -2.5) { this.events.push(['hit', -vn * .6, p.x + rx, p.y + ry, p.z + rz]); if (top) CARP.f?.(this, p.x + rx, p.z + rz, 0, 0, -vn, null, p.y + ry); }
       }
     }
   }
@@ -171,7 +172,7 @@ export class Vehicle {
     for (const o of L) {
       if (y1 < o.y0 || y0 > o.y1) continue; const h = o.t ? rectCirc(A, o) : rectRect(A, o); if (!h) continue; if (o.rail && !o.t) yanKay(h, A, o); if (o.off) continue; if (o.tx !== undefined && ((p.x - o.x) * o.tx + (p.z - o.z) * o.tz < 0 || this.sn - this.rg < 4)) { this.rg = this.sn; continue; } // korkuluğun arkasında kalan araç yola geri çıkabilir
       p.x += h.nx * h.d; p.z += h.nz * h.d; A.x = p.x; A.z = p.z; const j = this.hit2D(h.px, h.pz, h.nx, h.nz, V0, 0, o.rail ? .08 : .22, o.rail ? .12 : .3);
-      if (j > 1.2) this.events.push(['hit', j, h.px, p.y, h.pz, o]); else if (this.speed > 4) { this.scrape = this.speed; this.sx = h.px; this.sy = p.y - .1; this.sz = h.pz; }
+      if (j > 1.2) { this.events.push(['hit', j, h.px, p.y, h.pz, o]); CARP.f?.(this, h.px, h.pz, h.nx, h.nz, j, o); } else if (this.speed > 4) { this.scrape = this.speed; this.sx = h.px; this.sy = p.y - .1; this.sz = h.pz; }
     }
   }
   // 2B temas impulsu; karşı cisim hızı ov, ters kütlesi oim. Normal hız döner
@@ -204,7 +205,7 @@ export function carVsCar(a, b) {
   const R = c => { const l = Math.hypot(c.fw.x, c.fw.z) || 1; return { x: c.pos.x, z: c.pos.z, hx: c.s.W / 2, hz: c.s.L / 2, s: c.fw.x / l, c: c.fw.z / l }; }, h = rectRect(R(a), R(b)); if (!h) return 0;
   const { nx, nz, d, px, pz } = h, k = b.s.m / (a.s.m + b.s.m); a.pos.x += nx * d * k; a.pos.z += nz * d * k; b.pos.x -= nx * d * (1 - k); b.pos.z -= nz * d * (1 - k);
   const rx = px - b.pos.x, rz = pz - b.pos.z, bv = { x: b.vel.x + b.av.y * rz, z: b.vel.z - b.av.y * rx }, cn = rz * nx - rx * nz, q = a.hit2D(px, pz, nx, nz, bv, 1 / b.s.m, .25, .25, cn * cn / b.I.y);
-  if (q > 0) { const J = a.J; b.vel.x -= J.x / b.s.m; b.vel.z -= J.z / b.s.m; b.av.y -= (rz * J.x - rx * J.z) / b.I.y; } h.hit = q; return q;
+  if (q > 0) { const J = a.J; b.vel.x -= J.x / b.s.m; b.vel.z -= J.z / b.s.m; b.av.y -= (rz * J.x - rx * J.z) / b.I.y; if (q > 1.2 && CARP.f) { CARP.f(a, px, pz, nx, nz, q, b); CARP.f(b, px, pz, -nx, -nz, q, a); } } h.hit = q; return q;
 }
 
 // ---------- devrilebilir nesneler ----------
@@ -228,7 +229,7 @@ export class Props {
     if (!o.dyn && Math.abs(vn) < (o.d.fix || .4)) { if (o.d.fix) { p.x -= n.x * (R - d); p.z -= n.z * (R - d); car.hit2D(o.pos.x, o.pos.z, -n.x, -n.z, V0, 0, .1, .2); } return; }
     const fresh = !o.dyn; this.wake(o); o.slp = 0; o.pos.x += n.x * (R - d); o.pos.z += n.z * (R - d); if (vn > 0) {
       const m = o.d.m, j = vn * 1.25 / (1 / m + 1 / s.m); o.vel.x += n.x * j / m + vx * .12; o.vel.z += n.z * j / m + vz * .12; o.vel.y += Math.min(vn * .22, 5) * (o.t === 'lamp' ? .1 : 1); const k = Math.min(vn, 25) / (o.d.hy * 1.6 + .5); o.av.x += n.z * k * (Math.random() * .6 + .4) * (o.t === 'lamp' ? -.25 : 1); o.av.z += -n.x * k * (Math.random() * .6 + .4) * (o.t === 'lamp' ? -.25 : 1); o.av.y += (Math.random() - .5) * k;
-      car.vel.x -= n.x * j / s.m; car.vel.z -= n.z * j / s.m; if (fresh || vn > 3) this.ev.push([o.t, vn, o.pos.x, o.pos.y, o.pos.z, fresh, isPlayer, o]);
+      car.vel.x -= n.x * j / s.m; car.vel.z -= n.z * j / s.m; if (fresh || vn > 3) this.ev.push([o.t, vn, o.pos.x, o.pos.y, o.pos.z, fresh, isPlayer, o]); if (fresh && isPlayer) CARP.f?.(car, o.pos.x, o.pos.z, -n.x, -n.z, vn, o);
       if (o.t === 'board' && fresh) { o.gone = true; o.dyn = false; this.act.splice(this.act.indexOf(o), 1); o.dirty = true; }
     }
   }

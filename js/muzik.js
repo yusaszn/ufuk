@@ -88,7 +88,7 @@ export const MUZIK = {
   kare() { // her karede; iş saniyede 12 kez
     const t = performance.now(); if (SIRA.length && typeof IS === 'function') yerelIs(); if (t - kareT < 80) return; kareT = t; if (C) { const y = C.yaya?.(), p = y?.on ? y.pos : C.P.pos, e = C.cam.matrixWorld.elements; this.dinle(p.x, p.y, p.z, e[0], e[2]); }
     if (!KY.length || (c && c.state === 'closed')) return; if (!c) { const s = C?.snd?.c; if (!s) return; this.bagla(s); } if (c.state !== 'running') return; this.gecikme = min(300, ((c.outputLatency || c.baseLatency || 0) + .02) * 1000);
-    const on = !this.kapali && this.ses > .01 && (C ? C.SV.snd : true), dk = C?.kon?.()?.dk ?? 1, sv = on ? this.ses ** 1.4 * 1.05 * dk : 0; if (sv !== this._s) { this._s = sv; cik.gain.setTargetAtTime(sv, c.currentTime, dk < 1 ? .08 : .25); }
+    const on = !this.kapali && this.ses > .01 && (C ? C.SV.snd : true), dk = C?.kon?.()?.dk ?? 1, sv = on ? this.ses ** 1.4 * 1.05 * dk * (C?.snd?.gv ?? 1) : 0; if (sv !== this._s) { this._s = sv; cik.gain.setTargetAtTime(sv, c.currentTime, dk < 1 ? .08 : .25); }
     let a = null, b = null; for (const k of KY) { k.olc(L); if (!on) k.h = 0; if (k.h <= .004) { if (k.gv || k.dg) k.sus(); if (k.ck) k.kapanir(); continue; } const w = k.h * (k.gv ? 1.25 : 1); k.w = w; if (!a || w > a.w) { b = a; a = k; } else if (!b || w > b.w) b = k; }
     for (const k of KY) if (k.h > .004) k.kare(k === a && k.h > .06 || k === b && !this.mob && k.h > .12); for (const g of GV.values()) if (!g.bit && g.ist === 0) g.kare();
   },

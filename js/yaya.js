@@ -32,8 +32,8 @@ const kodu = k => { const i = M_.i; if (!i) return ''; try { return i.gorYaz(i.g
 const beden = (sc, kod, sv) => { if (M_.i) try { return new M_.i.Beden(sc, kod, sv); } catch (e) { console.warn('beden: ' + e.message); } return new YedekBeden(sc); };
 const hareket = B => { if (M_.h) try { return new M_.h.Hareket(B); } catch (e) { console.warn('hareket: ' + e.message); } return new YedekHareket(B); };
 // ---------- sesler ----------
-const kapi = (S, kapat, at = 0) => { if (!S.c) return; if (kapat) { S.tone(92, 46, .16, .34, 'sine', at); S.hiss(.1, .34, 260, at); S.hiss(.04, .16, 1500, at + .012); } else { S.hiss(.035, .14, 2600, at); S.tone(210, 120, .05, .1, 'square', at + .02); S.hiss(.12, .06, 700, at + .06); } };
-const adimS = (S, yz, v) => { if (!S.c) return; const g = (.02 + v * .012) * (yz >= 2 ? .8 : 1); yz >= 2 ? S.hiss(.11, g * 1.5, 620 + Math.random() * 260) : (S.hiss(.05, g * 1.4, 1500 + Math.random() * 700), S.tone(105 + Math.random() * 20, 60, .05, g * 1.6, 'sine')); };
+const kapi = (S, kapat, at = 0) => { if (!S.c) return; if (S.kapi?.(kapat, at)) return; if (kapat) { S.tone(92, 46, .16, .34, 'sine', at); S.hiss(.1, .34, 260, at); S.hiss(.04, .16, 1500, at + .012); } else { S.hiss(.035, .14, 2600, at); S.tone(210, 120, .05, .1, 'square', at + .02); S.hiss(.12, .06, 700, at + .06); } };
+const adimS = (S, yz, v) => { if (!S.c) return; if (S.adim?.(yz, v)) return; const g = (.02 + v * .012) * (yz >= 2 ? .8 : 1); yz >= 2 ? S.hiss(.11, g * 1.5, 620 + Math.random() * 260) : (S.hiss(.05, g * 1.4, 1500 + Math.random() * 700), S.tone(105 + Math.random() * 20, 60, .05, g * 1.6, 'sine')); };
 const YUR = 1.7, KOS = 4.6, DEPAR = 6.4, YC = .27, KR = .26; // yürüme, koşu, depar hızı; gövde ve kamera yarıçapı
 const DUS = 2.7; // düşüp kalkma süresi
 const UZ = [2.05, 2.8, 4.5], OM = [.4, .47, .52]; // kamera adımları: uzaklık ve sağ omuz payı; 3. adım kendi gözünden
