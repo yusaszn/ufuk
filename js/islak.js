@@ -9,8 +9,10 @@ Object.assign(U, { uYag: { value: 0 }, uBir: { value: 0 }, uYa: { value: kara },
 
 // ---------- zemin gölgelendirici parçaları ----------
 const HALKA = `vec2 halka(vec2 p,float t){vec2 i=floor(p),f=fract(p)-.5;float h=fract(sin(dot(i,vec2(12.9898,78.233)))*43758.5453),g=fract(h*57.31),a=fract(t*(.7+.6*g)+h);vec2 d=f-(vec2(g,fract(h*91.7))-.5)*.46;float r=length(d),q=r-a*.4;return d/(r+.01)*sin(q*52.)*smoothstep(.075,0.,abs(q))*(1.-a);}`;
-export const BAS = `uniform float uYag,uBir;uniform sampler2D uYa,uPar;uniform vec4 uYp;uniform vec2 uPj;uniform vec3 uHor;float iW=0.,iP=0.,iTk=0.,iG=.5;${HALKA}
-void islan(vec3 W,float ke,float tk,float en,inout vec3 c,inout float R){vec3 gn=cross(dFdx(W),dFdy(W));if(uWet<.004||en<.01)return;vec2 P=W.xz;float sl=1.-abs(gn.y)/max(length(gn),1e-9);
+export const BAS = `
+#define ISL_
+uniform float uYag,uBir;uniform sampler2D uYa,uPar;uniform vec4 uYp;uniform vec2 uPj;uniform vec3 uHor;float iW=0.,iP=0.,iTk=0.,iG=.5,iKe=0.,iEn=0.,iKv=0.;${HALKA}
+void islan(vec3 W,float ke,float tk,float en,inout vec3 c,inout float R){iKe=ke;iEn=en;vec3 gn=cross(dFdx(W),dFdy(W));if(uWet<.004||en<.01)return;vec2 P=W.xz;float sl=1.-abs(gn.y)/max(length(gn),1e-9);
 vec4 a=textureLod(uNoise,P*.037+.31,0.),b=texture2D(uNoise,P*.19);iG=texture2D(uNoise,P*1.7).b;iW=clamp(uWet*1.9-(1.-uWet)*(1.1*tk+.5*b.g),0.,1.)*en;
 float h=a.r*.62+a.g*.2+b.r*.18+ke*.12+tk*.03;iP=smoothstep(0.,.05,h-mix(.9,.545,uBir))*smoothstep(.016,.003,sl)*en;iW=max(iW,iP);
 c*=mix(vec3(1.),vec3(.4,.41,.43),smoothstep(0.,.7,iW));c*=1.-.45*iP;iW=max(iW*iW,iP);R=mix(R,.4,iW*.85);R=mix(R,.05,iP);}`;
@@ -51,9 +53,9 @@ const ST = { yag: 0, w: 0, bir: 0, hd: 0, sim: 0, simT: 14, tun: 0, t: 0 };
 export const ISL = {
   ST, L: [], n: 0, k: 0, son: V3(1e9, 0, 0), it: 0, oc: 0,
   // main.js: her karede, U.uWet yerine geçer. wet: yağış (yol tutuşu ona bağlı kalır, burada değişmez)
-  adim(dt, wet) {
+  adim(dt, wet, tb = 0) {
     const S = ST; S.yag = wet; S.t += dt; const v = smooth(.1, .8, wet); // ıslanma ~12 sn, birikinti ~35 sn; kuruma ~2,5 dk, birikinti ~4 dk
-    S.w = wet > .25 ? Math.min(1, S.w + dt * v / (S.w < .5 ? 7 : 18)) : Math.max(0, S.w - dt / 150); S.bir = wet > .25 ? Math.min(1, S.bir + dt * v * (S.w > .35 ? 1 / 32 : 0)) : Math.max(0, S.bir - dt / 230); if (S.bir > S.w * 1.5 + .1) S.bir = S.w * 1.5 + .1;
+    S.w = wet > .25 ? Math.min(1, S.w + dt * v / (S.w < .5 ? 7 : 18)) : S.w < tb ? Math.min(tb, S.w + dt / 25) : Math.max(tb, S.w - dt / 150); S.bir = wet > .25 ? Math.min(1, S.bir + dt * v * (S.w > .35 ? 1 / 32 : 0)) : Math.max(0, S.bir - dt / 230); if (S.bir > S.w * 1.5 + .1) S.bir = S.w * 1.5 + .1;
     U.uYag.value = wet * (1 - S.tun); U.uBir.value = S.bir; return S.w;
   },
   doldur() { ST.w = ST.bir = 1; }, // deneme: hemen sırılsıklam
@@ -193,6 +195,6 @@ Object.assign(ISL, {
   hiz(w, hv) { return ST.yag > .35 && !w.gizli ? w.semR < .58 ? hv * 1.12 : 2.55 + (w.i % 5) * .13 : hv; }, // şemsiyesi olmayan koşar adım
   kol(w) { if (!(w.sm > .02) || !w.B.b?.[15]) return; const e = w.sm, b = w.B.b; b[14].rotation.x = lerp(b[14].rotation.x, -.62, e); b[14].rotation.z = lerp(b[14].rotation.z, .06, e); b[15].rotation.x = lerp(b[15].rotation.x, -1.62, e); b[15].rotation.z = lerp(b[15].rotation.z, .12, e); },
   halk(h, dt) {
-    const y = ST.yag, m = this.sem; if (!m) return; let n = 0; if (y > .05 || this.sv) { this.sv = 0; for (const w of h.L) { if (w.gizli) { w.sm = 0; continue; } const k = this.semli(w) && y > .3; w.sm = damp(w.sm || 0, k ? 1 : 0, 4, dt); if (w.sm > .02) this.sv = 1; if (y > .4 && !k && (w.kip === 'dur' || w.kip === 'otur' || w.kip === 'konus') && w.t > 5) w.t = R01() * 5; if (w.sm < .3 || !w.gr || n >= 28) continue; const s = sin(w.a), c = cos(w.a), S = 1 * w.sm, b = w.B.b?.[16]?.matrixWorld?.elements; let x = w.x + s * .2 - c * .16, Y = w.yy + 1.2, z = w.z + c * .2 + s * .16; if (b && hyp(b[12] - w.x, b[14] - w.z) < 1 && b[13] > w.yy + .6) { x = b[12]; Y = b[13]; z = b[14]; } const tx = w.x + s * .07 - x, tz = w.z + c * .07 - z; this.mE.set(tz * .95 + sin(ST.t * 1.7 + w.i) * .02, 0, -tx * .95 + cos(ST.t * 1.3 + w.i) * .02); this.mQ.setFromEuler(this.mE); this.mP.set(x + tx * .8, Y + .78, z + tz * .8); this.mS.set(S, 1, S); m.setMatrixAt(n, this.mM.compose(this.mP, this.mQ, this.mS)); m.setColorAt(n, this.mC.setHex([0x14161a, 0x1b2740, 0x16181c, 0x5a1420, 0x1d3a30, 0x2a2c30, 0x8a7a5c, 0x1a1c20][(w.i * 5 + (w.semR * 100 | 0)) % 8])); n++; } } m.visible = n > 0; m.count = n; if (n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
+    const y = Math.max(ST.yag, (globalThis.KIS?.ST.kar || 0) * .38), m = this.sem; if (!m) return; let n = 0; if (y > .05 || this.sv) { this.sv = 0; for (const w of h.L) { if (w.gizli) { w.sm = 0; continue; } const k = this.semli(w) && y > .3 && (ST.yag > .3 || w.semR < .32); w.sm = damp(w.sm || 0, k ? 1 : 0, 4, dt); if (w.sm > .02) this.sv = 1; if (y > .4 && !k && (w.kip === 'dur' || w.kip === 'otur' || w.kip === 'konus') && w.t > 5) w.t = R01() * 5; if (w.sm < .3 || !w.gr || n >= 28) continue; const s = sin(w.a), c = cos(w.a), S = 1 * w.sm, b = w.B.b?.[16]?.matrixWorld?.elements; let x = w.x + s * .2 - c * .16, Y = w.yy + 1.2, z = w.z + c * .2 + s * .16; if (b && hyp(b[12] - w.x, b[14] - w.z) < 1 && b[13] > w.yy + .6) { x = b[12]; Y = b[13]; z = b[14]; } const tx = w.x + s * .07 - x, tz = w.z + c * .07 - z; this.mE.set(tz * .95 + sin(ST.t * 1.7 + w.i) * .02, 0, -tx * .95 + cos(ST.t * 1.3 + w.i) * .02); this.mQ.setFromEuler(this.mE); this.mP.set(x + tx * .8, Y + .78, z + tz * .8); this.mS.set(S, 1, S); m.setMatrixAt(n, this.mM.compose(this.mP, this.mQ, this.mS)); m.setColorAt(n, this.mC.setHex([0x14161a, 0x1b2740, 0x16181c, 0x5a1420, 0x1d3a30, 0x2a2c30, 0x8a7a5c, 0x1a1c20][(w.i * 5 + (w.semR * 100 | 0)) % 8])); n++; } } m.visible = n > 0; m.count = n; if (n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
   },
 });

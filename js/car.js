@@ -202,8 +202,10 @@ function* finish(B, K, lod, body, A, F) {
 }
 
 // ---------- kir: x çamur, y toz, z alt kenar y, w bel y | uDrw: ön/arka teker z, yarıçap, yarı boy
-export const dirtU = (B, F) => ({ uDrt: { value: new THREE.Vector4(0, 0, F ? F.bot(0) : .35, F ? F.belt(0) : 2.1) }, uDrw: { value: new THREE.Vector4(B.zf, B.zr, B.r, B.L / 2) }, uBy: { value: new THREE.Vector2(1.5, 0) }, uFlm: { value: new THREE.Vector3(1, 1, 0) }, uFc: { value: new THREE.Vector3(.075, .075, .075) }, ...hsrU() }); // uBy: pul, inci; uFlm: cam filmi geçirgenliği yan/arka, ön, ayna payı; uFc: film rengi (modifiye.js)
-const KIR = `varying vec3 vO,vN;uniform vec2 uBy;uniform vec4 uDrt,uDrw;uniform vec2 uAo;uniform sampler2D uNoise;uniform float uWet,uYag,uTime;float kN;
+export const dirtU = (B, F) => ({ uKa: { value: 1 }, uDrt: { value: new THREE.Vector4(0, 0, F ? F.bot(0) : .35, F ? F.belt(0) : 2.1) }, uDrw: { value: new THREE.Vector4(B.zf, B.zr, B.r, B.L / 2) }, uBy: { value: new THREE.Vector2(1.5, 0) }, uFlm: { value: new THREE.Vector3(1, 1, 0) }, uFc: { value: new THREE.Vector3(.075, .075, .075) }, ...hsrU() }); // uBy: pul, inci; uFlm: cam filmi geçirgenliği yan/arka, ön, ayna payı; uFc: film rengi (modifiye.js)
+const KIR = `
+#define KIR_
+uniform float uKa;varying vec3 vO,vN;uniform vec2 uBy;uniform vec4 uDrt,uDrw;uniform vec2 uAo;uniform sampler2D uNoise;uniform float uWet,uYag,uTime;float kN;
 vec2 kir(vec3 p,vec3 n){kN=.5;if(uDrt.x+uDrt.y<.004)return vec2(0.);vec2 q=vec2(p.z+p.x*.8,p.y*1.1+p.x*.37);vec3 a=texture2D(uNoise,q*.42).rgb,b=texture2D(uNoise,q*2.3+.37).rgb;kN=b.g;
 float h=(p.y-uDrt.z)/(uDrt.w-uDrt.z),f=p.z-uDrw.x+.52,r=p.z-uDrw.y+.5,w=exp(-f*f*7.)+exp(-r*r*6.)*1.1,bk=smoothstep(.7,1.,-p.z/uDrw.w),up=max(n.y,0.);
 float k=uDrt.x*(.62+.5*w+.4*bk)*1.2-max(h,0.)*(1.+.3*(1.-w))+(a.r-.5)*1.1+(b.g-.5)*.7-up*.5-.12;

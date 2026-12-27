@@ -7,7 +7,7 @@ export { THREE, GI, giEk };
 const v3 = (a, b, c) => new THREE.Vector3(a, b, c);
 export const U = { uTime: { value: 0 }, uSunDir: { value: v3(.4, .5, .3) }, uSunCol: { value: v3(1, 1, 1) }, uTop: { value: v3(.1, .3, .6) }, uHor: { value: v3(.6, .7, .9) }, uFogSun: { value: v3(1, .8, .5) }, uNight: { value: 0 }, uWet: { value: 0 }, uNoise: { value: null }, uCloud: { value: .5 }, uDisc: { value: 1 }, uGround: { value: v3(.2, .2, .15) }, uCar: { value: v3(0, 0, 0) } };
  Object.assign(U, GU); // gece ışık haritası bütün malzemelerde
-THREE.Material.prototype.onBeforeCompile = function (sh) { for (const n in U) sh.uniforms[n] ??= U[n]; giEk(sh); }; // patch() görmeyen ham malzemeler de ışık alır
+THREE.Material.prototype.onBeforeCompile = function (sh) { for (const n in U) sh.uniforms[n] ??= U[n]; giEk(sh, this.name); }; // patch() görmeyen ham malzemeler de ışık alır
 
 const C = THREE.ShaderChunk;
 // coneCos arabanın yatışını, penumbraCos sis farı payını (eksi işaret: selektör) taşır; ikisini main.js/aimHead yazar.
@@ -35,7 +35,7 @@ vec3 f3=1.-exp(-pow(fogDensity*(fd<1400.?fd:1400.+(fd-1400.)*mix(.3,1.,smoothste
 C.fog_fragment = `#ifdef USE_FOG\ngl_FragColor.rgb=applyFog(gl_FragColor.rgb);\n#endif`;
 
 let pid = 0;
-export function patch(m, fn, key) { m.userData.patched = 1; const k = 'p' + (key || (fn ? ++pid : 0)); m.onBeforeCompile = sh => { for (const n in U) sh.uniforms[n] = U[n]; giEk(sh); if (fn) fn(sh); if (key) islat(sh, key, m.transparent); }; m.customProgramCacheKey = () => k; return m; }
+export function patch(m, fn, key) { m.userData.patched = 1; const k = 'p' + (key || (fn ? ++pid : 0)); m.onBeforeCompile = sh => { for (const n in U) sh.uniforms[n] = U[n]; giEk(sh, key || (m.transparent ? 'cam' : '')); if (fn) fn(sh); if (key) islat(sh, key, m.transparent); }; m.customProgramCacheKey = () => k; return m; }
 export const std = (o, fn, key) => patch(new THREE.MeshStandardMaterial(o), fn, key);
 export const rep = (sh, w, a, b) => { if (!sh[w].includes(a)) console.warn('shader parçası yok:', a); sh[w] = sh[w].replace(a, b); };
 
@@ -116,12 +116,12 @@ export class Sky {
     g(1, U.uTop.value); g(2, U.uHor.value); g(3, U.uSunCol.value); g(4, U.uFogSun.value); const n = U.uNight.value = smooth(-.01, -.21, e), rn = this.rain;
     if (rn > 0) { const gr = (o, k, m) => { const l = (o.x * .3 + o.y * .5 + o.z * .2) * m; o.lerp(new THREE.Vector3(l * .95, l, l * 1.08), k * rn); }; gr(U.uTop.value, .8, .95); gr(U.uHor.value, .75, .62); gr(U.uFogSun.value, .8, .6); U.uSunCol.value.multiplyScalar(1 - rn * .72); }
     U.uCloud.value = lerp(this.cloud, 1.25, rn); const day = smooth(-.1, .3, e); U.uGround.value.set(.115, .12, .085).multiplyScalar(day * 1.3 + .02);
-    const L = this.sun, sc = U.uSunCol.value, m = Math.max(sc.x, sc.y, sc.z); L.color.setRGB(sc.x / m, sc.y / m, sc.z / m); const gk = e > -.055 ? smooth(-.05, .02, e) * 1.25 : smooth(-.07, -.22, e) * 1.8; L.intensity = m * gk; // uSunCol'a dokunmadan güneş payı
-    this.scene.fog.color.setRGB(U.uHor.value.x, U.uHor.value.y, U.uHor.value.z); this.scene.fog.density = lerp(.00027, .0011, rn) * (1 + .5 * smooth(.3, 0, e));
+    this.kis?.(this, e); const L = this.sun, sc = U.uSunCol.value, m = Math.max(sc.x, sc.y, sc.z); L.color.setRGB(sc.x / m, sc.y / m, sc.z / m); const gk = e > -.055 ? smooth(-.05, .02, e) * 1.25 : smooth(-.07, -.22, e) * 1.8; L.intensity = m * gk; // uSunCol'a dokunmadan güneş payı
+    this.scene.fog.color.setRGB(U.uHor.value.x, U.uHor.value.y, U.uHor.value.z); this.scene.fog.density = lerp(.00027, .0011, rn) * (1 + .5 * smooth(.3, 0, e)) + (this.sisY || 0);
     const ld = this._l || (this._l = new THREE.Vector3()); if (e > -.055) ld.copy(d); else ld.set(-.45, .55, -.6).normalize(); ld.y = Math.max(ld.y, .075); ld.normalize();
     // gölge kamerasını metin ızgarasına oturt
     const T = L.target.position, x = this.ext * 2 / Math.max(L.shadow.mapSize.x, 1); T.set(focus.x + fwd.x * this.ext * .45, focus.y, focus.z + fwd.z * this.ext * .45); const m4 = this._m || (this._m = new THREE.Matrix4()), v = this._v || (this._v = new THREE.Vector3()); m4.lookAt(ld, v.set(0, 0, 0), THREE.Object3D.DEFAULT_UP); const inv = this._i || (this._i = new THREE.Matrix4()); inv.copy(m4).invert(); T.applyMatrix4(inv); T.x = Math.round(T.x / x) * x; T.y = Math.round(T.y / x) * x; T.applyMatrix4(m4); L.position.copy(T).addScaledVector(ld, 480); L.target.updateMatrixWorld();
-    if (Math.abs(e - this.lastE) > .018 || Math.abs(rn - (this.lastR || 0)) > .15) { this.lastE = e; this.lastR = rn; U.uDisc.value = 0; this.env = AKIS.cevre(this.pm, this.envScene, this.env); if (this.scene.environment !== this.env.texture) this.scene.environment = this.env.texture; U.uDisc.value = 1; }
+    if (this.kisE || Math.abs(e - this.lastE) > .018 || Math.abs(rn - (this.lastR || 0)) > .15) { this.lastE = e; this.lastR = rn; this.kisE = 0; U.uDisc.value = 0; this.env = AKIS.cevre(this.pm, this.envScene, this.env); if (this.scene.environment !== this.env.texture) this.scene.environment = this.env.texture; U.uDisc.value = 1; }
     this.scene.environmentIntensity = lerp(1.12, 1.5, smooth(.1, -.06, e)) + (2.3 - .7 * GI.parlak) * n * n;
   }
 }

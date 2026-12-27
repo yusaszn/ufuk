@@ -191,7 +191,7 @@ if(cG>0.){vec3 ye=vec3(0.);if(on>.01){vec3 g=textureLod(tB,cU,cO).rgb,w2=mix(vec
   const depo = (x, y, z, h) => { kat(DUZ); boya(h < .5 ? 0x2f6fb0 : 0xe8e8e2); donel(x, z, [[.62, y], [.66, y + .1], [.66, y + 1.2], [.45, y + 1.42], [0, y + 1.46]], 8, 1, .3); };
 
   // balkon süsü: h kapı komşusu bolge-mahalle.js ile aynı zar (orada < .42 çamaşır ve çiçek, > .88 çanak ve pankart)
-  const balkonEk = (h, x1, z1, x2, z2, X1, Z1, X2, Z2, nx, nz, yy, c, w, dp, sd, u5, son) => {
+  const balkonEk = (h, x1, z1, x2, z2, X1, Z1, X2, Z2, nx, nz, yy, c, w, dp, sd, u5, son) => { if (h * 53 % 1 < .27 && X1 + OX > -1120 && X1 + OX < 60 && Z1 + OZ > -1840 && Z1 + OZ < -1330 && (W.balkIs ||= []).length < 5000) W.balkIs.push([X1 + OX, Z1 + OZ, X2 + OX, Z2 + OZ, c, nx, nz]);
     if (h < .42 || h > .88) return; const dx = (x2 - x1) / w, dz = (z2 - z1) / w;
     if (h < .60) { // cam balkon: arkasında oda derinliği de görünür
       const cu = Math.max(1, Math.round(w / 1.45)), t = yy + 2.84, s = .035; kat(OFIS, sd); duvar(X1, Z1, X2, Z2, c, t, u5, .335, u5 + cu, .985, 225, 255); duvar(x1, z1, X1, Z1, c, t, u5 + cu, .335, u5 + cu + .5, .985, 200, 240); duvar(X2, Z2, x2, z2, c, t, u5 + cu + .5, .335, u5 + cu + 1, .985, 200, 240);

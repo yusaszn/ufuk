@@ -3,7 +3,7 @@
 //   uGhar: rgb = yerdeki aydınlık, a = aydınlık x yer yüksekliği   |   uGhar2: aydınlık x (lambaya x, lambaya z, lamba boyu, uzaklık)
 // Başka modül için: GI.karo(anahtar, [..12'şer sayı]) kalıcı ışık, GI.karo(anahtar) siler; GI.DYN.push(ekle => ekle(x, y, z, boy, r, g, b, tip, dx, dz, yarıçap, yarıUzunluk)) her karede değişen ışık.
 // tip: 0 sokak lambası, 1 düz ışıklı yüzey (vitrin, tabela; dx dz = baktığı yön), 2 far, 3 stop lambası, 4 her yöne (top, fener).
-import * as THREE from '../lib/three.module.min.js';
+import * as THREE from '../lib/three.module.min.js'; import { KU, karEk } from './kar-yuzey.js';
 const V4 = (a = 0, b = 0, c = 0, d = 0) => new THREE.Vector4(a, b, c, d), V3 = (a = 0, b = 0, c = 0) => new THREE.Vector3(a, b, c), kis = (v, a, b) => v < a ? a : v > b ? b : v;
 const BOS = new THREE.DataTexture(new Uint8Array(4), 1, 1); BOS.needsUpdate = true;
 // uGiK: xy merkez, z 1/boy, w güç | uGiS: x yükseklik tabanı, y parlama (bilgisayar), z gök + şehir ışığı | uGiA: araba yeri, w çatı boyu | uGiB: yarı en, yarı boy, ön ışık, arka ışık | uGiC: sin, cos, gölge payı, ışık açık pencere payı | uGiO: ev içi (oyuncunun yeri, oda lambası)
@@ -38,8 +38,8 @@ float nc=max(dot(clearcoatNormal,lv),0.);if(nc>0.)clearcoatSpecularDirect+=min(g
 }`;
 // gölgelendirici kancası: gfx.js/patch çağırır; ışık almayan malzemeye dokunmaz
 const DISI = /^(mkDis|iyDis|glDis|mdDis|slhDis|glAvlu|sokak|izsimge)$/; // dükkân önü, meydan ve sokak parçaları: yağmurda yatay yüzleri koyulaşır, parlar
-export function islat(sh, key, say) { if (!DISI.test(key)) return; let f = sh.fragmentShader; if (!f.includes('#include <lights_physical_fragment>')) return; if (!/uniform[^;]*\buWet\b/.test(f)) f = 'uniform float uWet;\n' + f; f = 'float iuI=0.;\n' + f.replace('#include <lights_physical_fragment>', 'iuI=uWet*smoothstep(.8,.97,(vec4(normal,0.)*viewMatrix).y);diffuseColor.rgb*=1.-.56*iuI;roughnessFactor=mix(roughnessFactor,.3,iuI*.85);\n#include <lights_physical_fragment>'); if (!say) f = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=1.-.3*iuI;'); sh.fragmentShader = f; }
-export function giEk(sh) { if (GI.eksiz) return; const f = sh.fragmentShader; if (!f.includes('#include <lights_fragment_end>') || !f.includes('#include <lights_pars_begin>') || f.includes('giIsik(')) return; for (const n in GU) sh.uniforms[n] = GU[n]; sh.fragmentShader = f.replace('#include <lights_pars_begin>', '#include <lights_pars_begin>' + GIF).replace('#include <lights_fragment_end>', GSON); }
+export function islat(sh, key, say) { if (!DISI.test(key)) return; let f = sh.fragmentShader; if (!f.includes('#include <lights_physical_fragment>')) return; if (!/uniform[^;]*\buWet\b/.test(f)) f = 'uniform float uWet;\n' + f; f = 'float iuI=0.;\n' + f.replace('#include <lights_physical_fragment>', (f.includes('float iKar') ? 'iuI=(1.-iKar)*uWet*' : 'iuI=uWet*') + 'smoothstep(.8,.97,(vec4(normal,0.)*viewMatrix).y);diffuseColor.rgb*=1.-.56*iuI;roughnessFactor=mix(roughnessFactor,.3,iuI*.85);\n#include <lights_physical_fragment>'); if (!say) f = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=1.-.3*iuI;'); sh.fragmentShader = f; }
+export function giEk(sh, key) { if (GI.eksiz) return; const f = sh.fragmentShader; if (!f.includes('#include <lights_fragment_end>') || !f.includes('#include <lights_pars_begin>') || f.includes('giIsik(')) return; for (const n in GU) sh.uniforms[n] = GU[n]; sh.uniforms.uKar = KU.uKar; sh.fragmentShader = karEk(f, key, sh.skinning).replace('#include <lights_pars_begin>', '#include <lights_pars_begin>' + GIF).replace('#include <lights_fragment_end>', GSON); }
 
 // ---------- ışık haritası çizimi ----------
 const VS = `attribute vec4 aP,aC,aD;uniform vec3 uM;varying vec2 vO;varying vec4 vC,vD;varying vec2 vH;void main(){vO=position.xy*aD.z;vC=aC;vD=aD;vH=vec2(aP.w,aP.y);gl_Position=vec4((aP.xz+vO-uM.xy)*uM.z*2.,0.,1.);}`;

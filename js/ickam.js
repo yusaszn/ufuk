@@ -307,7 +307,7 @@ export class IcKamera {
   // o: { ac, id, mob, keys, saat, bas, sars, R: kalite }
   kare(dt, cam, view, P, orb, o) {
     const id = o.id; if (!o.ac || !KAB[id] || !CFG[id]) { this.kapat(); return false; } if (this.bozuk === view) return false; if (this.view !== view) { try { YLG = !!o.yer; this.kur(view, id, P.s, o.mob); } catch (e) { console.warn('iç kamera: ' + (e.stack || e)); this.kapat(); this.bozuk = view; } } if (this.bozuk === view) return false;
-    const I = this.I, c = I.c, g = view.g, s = P.s; if (!this.on) this.ac();
+    if (!this.on && !this.hazir_()) { this.bek = 1; return false; } this.bek = 0; const I = this.I, c = I.c, g = view.g, s = P.s; if (!this.on) this.ac();
     // bakış: sürükleme / Q
     if ((orb.t -= dt) < 0) { orb.y = damp(wrapA(orb.y), 0, 5, dt); orb.p = damp(orb.p, 0, 5, dt); } if (o.keys.KeyQ) orb.y = PI; orb.y = clamp(orb.y, -PI, PI); this.yw = o.bas ? 0 : damp(this.yw, abs(orb.y) > 3 ? orb.y : clamp(orb.y, -2.5, 2.5), 13, dt); this.pt = damp(this.pt, clamp(-orb.p * .9, -.55, .35), 13, dt);
     // baş hareketi: ivmeye karşı yaylanma
@@ -323,6 +323,7 @@ export class IcKamera {
     this.root.updateWorldMatrix(true, false); const U1 = this.u; U1.uKi.value.copy(this.root.matrixWorld).invert(); const L = U1.uIsik.value; if (U.uSunDir.value.y > -.05) L.copy(U.uSunDir.value); else L.set(-.45, .55, -.6).normalize(); U1.uGi.value.copy(L).applyQuaternion(q1);
     if (!this.kk && KKP && this.kk !== 0) this.kk = KKP.yap(this, id, s, o.mob) || 0; this.kk && this.kk.kare(dt, cam, P, o); if (this.tm && (this.tM -= dt) < 0) { this.tM = o.mob ? .5 : .16; this.tm.needsUpdate = true; } if ((this.rt || this.kk && this.kk.rt) && !document.hidden && ++this.kr % (o.ft > 24 ? 9 : o.ft > 17.6 ? 4 : 3) === 0 && !(this.kk && this.kk.sira(this.R, this.scene, cam, s)) && this.rt) this.aynaCiz(cam, g, s); return true;
   }
+  hazir_() { const r = this.root; if (this.dr !== r) { this.dr = r; this.dh = 0; const bit = () => { if (this.dr === r) this.dh = 1; }, f = globalThis.__ufuk?.KAR?.C?.derle; if (!f) return (this.dh = 1); setTimeout(bit, 4000); try { Promise.resolve(f(r)).then(bit, bit); } catch { this.dh = 1; } } return this.dh; }
   aynaCiz(cam, g, s) {
     const R = this.R, I = this.I, a = I.ayna, k = this.ac2, sm = R.shadowMap.autoUpdate, ar = R.info.autoReset; k.position.set(0, a[1] - s.comY + .02, -s.L * .3).applyQuaternion(g.quaternion).add(g.position); v1.set(0, -.045, -1).applyQuaternion(g.quaternion); k.up.set(0, 1, 0).applyQuaternion(g.quaternion); k.lookAt(v2.copy(k.position).add(v1)); g.visible = false; R.shadowMap.autoUpdate = false; R.info.autoReset = false; const t = R.getRenderTarget(); R.setRenderTarget(this.rt); R.clear(); R.render(this.scene, k); R.setRenderTarget(t); R.shadowMap.autoUpdate = sm; R.info.autoReset = ar; g.visible = true; this.em.uniforms.uA.value = 1;
   }
