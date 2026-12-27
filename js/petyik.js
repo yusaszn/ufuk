@@ -36,7 +36,7 @@ const kur = (no, iki) => function* (yer) {
   const y0 = -X - .1; if (iki) { const p = tb(y0 - .35, 6.4); A.boru([[y0 - .35, p, 6.4], [y0 - .35, p + 3.1, 6.4]], .05, GRI, 7); yer.silindir(y0 - .35, 6.4, .1, -1, 3); } // iki peronun arasındaki fiyat direği
   for (const s of [-1, 1]) I.kut(s * 1.5, H - .1, -.8, .07, .015, 4.1, [1, 1, 1]);
   const ag = new THREE.Mesh(A.geo(), std({ vertexColors: true, roughness: .55 }, null, 'pyA')); ag.castShadow = !yer.mob; ag.receiveShadow = true; g.add(ag); g.add(new THREE.Mesh(I.geo(), std({ color: 0xffffff, emissive: 0xdff0ff, emissiveIntensity: 1.1 }, null, 'pyI')));
-  const L = levha('KENDİN YIKA  ÜCRETSİZ', { en: 5.2, boy: .62, renk: VURGU[no % 7] }); L.position.set(0, H + .42, Z1 + .42); g.add(L); if (iki) { const p = tb(y0 - .35, 6.4); const a = levha('◄ OTOMATİK  ' + KUCUK.yikama + ' TL', { en: 1.9, boy: .42, renk: '#12202c' }), k = levha('KENDİN YIKA  0 TL ►', { en: 1.9, boy: .42, renk: '#0d6b46' }); a.position.set(y0 - .35, p + 2.85, 6.44); k.position.set(y0 - .35, p + 2.38, 6.44); g.add(a, k); }
+  const L = levha('KENDİN YIKA  ÜCRETSİZ', { en: 5.2, boy: .62, renk: VURGU[no % 7] }); L.position.set(0, H + .42, Z1 + .42); g.add(L); if (iki) { const p = tb(y0 - .35, 6.4); const a = levha('OTOMATİK  ' + KUCUK.yikama + ' TL', { ok: -1, en: 1.9, boy: .42, renk: '#12202c' }), k = levha('KENDİN YIKA  0 TL', { ok: 1, en: 1.9, boy: .42, renk: '#0d6b46' }); a.position.set(y0 - .35, p + 2.85, 6.44); k.position.set(y0 - .35, p + 2.38, 6.44); g.add(a, k); }
   const ln = new THREE.Mesh(lansGeo(), lansMlz()); ln.position.set(-.6, b + 1.05, Z0 + .16); ln.rotation.set(PI / 2 + .02, 0, 0); g.add(ln); return { g, kare() { ln.visible = !(E && E.no === no && E.lans); } };
 };
 

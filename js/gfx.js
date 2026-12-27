@@ -1,7 +1,7 @@
 // Ortak gölgelendirici parçaları, doku üretimi, gökyüzü, ışık ve son-işleme
 import * as THREE from '../lib/three.module.min.js';
 CanvasRenderingContext2D.prototype.roundRect ||= function (x, y, w, h, r) { const q = Array.isArray(r) ? r : [r, r, r, r]; this.moveTo(x + q[0], y); this.arcTo(x + w, y, x + w, y + h, q[1] ?? q[0]); this.arcTo(x + w, y + h, x, y + h, q[2] ?? q[0]); this.arcTo(x, y + h, x, y, q[3] ?? q[0]); this.arcTo(x, y, x + w, y, q[0]); this.closePath(); }; // eski Safari
-import { Noise, rng, clamp, lerp, smooth } from './util.js'; import { GI, GU, giEk, islat } from './gece-isik.js';
+import { Noise, rng, clamp, lerp, smooth } from './util.js'; import { AKIS } from './akis.js'; import { GI, GU, giEk, islat } from './gece-isik.js';
 export { THREE, GI, giEk };
 
 const v3 = (a, b, c) => new THREE.Vector3(a, b, c);
@@ -121,7 +121,7 @@ export class Sky {
     const ld = this._l || (this._l = new THREE.Vector3()); if (e > -.055) ld.copy(d); else ld.set(-.45, .55, -.6).normalize(); ld.y = Math.max(ld.y, .075); ld.normalize();
     // gölge kamerasını metin ızgarasına oturt
     const T = L.target.position, x = this.ext * 2 / Math.max(L.shadow.mapSize.x, 1); T.set(focus.x + fwd.x * this.ext * .45, focus.y, focus.z + fwd.z * this.ext * .45); const m4 = this._m || (this._m = new THREE.Matrix4()), v = this._v || (this._v = new THREE.Vector3()); m4.lookAt(ld, v.set(0, 0, 0), THREE.Object3D.DEFAULT_UP); const inv = this._i || (this._i = new THREE.Matrix4()); inv.copy(m4).invert(); T.applyMatrix4(inv); T.x = Math.round(T.x / x) * x; T.y = Math.round(T.y / x) * x; T.applyMatrix4(m4); L.position.copy(T).addScaledVector(ld, 480); L.target.updateMatrixWorld();
-    if (Math.abs(e - this.lastE) > .018 || Math.abs(rn - (this.lastR || 0)) > .15) { this.lastE = e; this.lastR = rn; U.uDisc.value = 0; const old = this.env; this.env = this.pm.fromScene(this.envScene, 0, .1, 200); this.scene.environment = this.env.texture; old?.dispose(); U.uDisc.value = 1; }
+    if (Math.abs(e - this.lastE) > .018 || Math.abs(rn - (this.lastR || 0)) > .15) { this.lastE = e; this.lastR = rn; U.uDisc.value = 0; this.env = AKIS.cevre(this.pm, this.envScene, this.env); if (this.scene.environment !== this.env.texture) this.scene.environment = this.env.texture; U.uDisc.value = 1; }
     this.scene.environmentIntensity = lerp(1.12, 1.5, smooth(.1, -.06, e)) + (2.3 - .7 * GI.parlak) * n * n;
   }
 }

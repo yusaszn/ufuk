@@ -18,7 +18,7 @@ const KS = [null, /*alt,üst kalınlık (mm) t=0,.3,.65,1 | kemer mm | sıklık 
   { k: [3.2, 3.9, 3.0, .7], e: 0, n: 190, a: .62 }, { k: [4.3, 5.1, 4.2, 1.2], e: .2, n: 270, a: .72 }, { k: [1.7, 2.2, 1.7, .5], e: .4, n: 120, a: .62 }, { k: [2.6, 3.4, 2.6, .6], e: 2.1, n: 170, a: .66 },
   { k: [3.0, 3.5, 3.1, 1.2], e: -1.5, n: 190, a: .62 }, { k: [5.0, 6.0, 5.2, 2.0], e: 0, n: 340, a: .66, d: 1 }, { k: [4.2, 4.6, 3.2, .7], e: -.6, n: 240, a: .72, c: -2.0 }, { k: [3.4, 4.2, 3.2, .8], e: .4, n: 215, a: .70, kes: .70 }];
 function izg(G, t, s) { const [A, O, U] = G, x = kis(t, 0, 1) * 8, i = Math.min(7, x | 0), f = x - i, al = (P, c) => P[i * 2 + c] * (1 - f) + P[i * 2 + 2 + c] * f, r = [0, 0]; for (let c = 0; c < 2; c++) { const o = al(O, c); r[c] = o + (s >= 0 ? (al(U, c) - o) * s : (o - al(A, c)) * s); } return r; }
-function kasCiz(g, W, I, no, renk) {
+function* kasCiz(g, W, I, no, renk) {
   const K = KS[no]; if (!K) return; g.lineCap = 'round';
   for (let yan = 0; yan < 2; yan++) {
     const R = rast(11 + no * 37 + yan * 5), G = I.kas[yan], w = t => { const x = kis(t, 0, 1) * 3, y = [0, .9, 1.95, 3], i = x < y[1] ? 0 : x < y[2] ? 1 : 2, f = (x - y[i]) / (y[i + 1] - y[i]); return K.k[i] + (K.k[i + 1] - K.k[i]) * f; }, or = t => (K.e * Math.sin(Math.PI * kis((t - .15) / .85, 0, 1) ** 1.3) + (K.c || 0) * (1 - kis(t / .35, 0, 1)) ** 1.4) / 5;
@@ -27,12 +27,12 @@ function kasCiz(g, W, I, no, renk) {
     for (let i = 0; i < K.n * 1.7; i++) {
       const t = R() ** .92 * .97, h = w(t) / 4.9, s0 = (R() * 2 - 1), ya = s0 * h, kalk = t < .16 ? .95 : t < .55 ? .50 : -.10, L = (.050 + .055 * R()) * (K.d ? 1.25 : 1) * (t > .8 ? .8 : 1), dy = kalk * (.5 + .7 * R()) - s0 * .28; if (K.kes && Math.abs(t + L * .3 - K.kes) < .028) continue;
       const P = []; for (let j = 0; j < 4; j++) { const f = j / 3, q = izg(G, t + L * f * (t < .1 ? .55 : 1), or(t + L * f) + ya + dy * h * 1.5 * (f - .35 * f * f) ); P.push(q[0] * W, q[1] * W); }
-      const kn = 1 - .45 * Math.abs(s0); cizgi(g, P, Math.max(.55, .30 * I.mm * W * (.7 + .5 * R())), renk, K.a * kn * (.55 + .45 * R()) * (t < .06 ? .6 : t > .86 ? .7 : 1));
+      const kn = 1 - .45 * Math.abs(s0); cizgi(g, P, Math.max(.55, .30 * I.mm * W * (.7 + .5 * R())), renk, K.a * kn * (.55 + .45 * R()) * (t < .06 ? .6 : t > .86 ? .7 : 1)); if (i % 60 === 59) yield;
     }
   }
 }
 // o: { cins: 0|1, ton: 0..7, kas: 0..8, kasrenk: '#hex', yas: 0..3, cil: 0..3, ben: 0..3 }; g: W x W saydam ya da ten çizilmiş tuval
-export function yuzCiz(g, W, o) {
+export function* yuzCiz(g, W, o) {
   const I = IZ[o.cins ? 'k' : 'e'], kt = hex((TON[o.ton] || TON[2])[1]), koy = k => '#' + kt.map((v, i) => Math.round(255 * v * k[i]).toString(16).padStart(2, '0')).join(''), U = P => P.map(v => v * W), mm = I.mm * W; g.save(); g.globalCompositeOperation = 'source-over'; g.lineCap = 'round'; g.lineJoin = 'round';
   const cil = o.cil | 0, R = rast(91); if (cil) { const n = [0, 34, 78, 130][cil], r = koy([.70, .56, .48]); for (let i = 0; i < n; i++) leke(g, I.cil[i * 2] * W, I.cil[i * 2 + 1] * W, mm * (.45 + .85 * R() ** 2), r, .30 + .35 * R(), .3); }
   const ben = o.ben | 0; if (ben) { const r = koy([.42, .32, .28]); for (let i = 0; i < [0, 1, 2, 4][ben]; i++) leke(g, I.ben[i * 2] * W, I.ben[i * 2 + 1] * W, mm * (.75 + .5 * (i % 2)), r, .85, .55); }
@@ -40,7 +40,7 @@ export function yuzCiz(g, W, o) {
     const r = koy([.62, .47, .42]), p = koy([1.12, 1.08, 1.04]), kir = (P, a, k) => { const n = P.length / 2; for (let i = 0; i < n - 1; i++) { const f = Math.sin(Math.PI * (i + .8) / (n + .6)), s = [P[i * 2] * W, P[i * 2 + 1] * W, P[i * 2 + 2] * W, P[i * 2 + 3] * W]; cizgi(g, s, 2.6 * mm * k, r, a * .16 * f); cizgi(g, s, 1.2 * mm * k, r, a * .30 * f); cizgi(g, s, .45 * mm * k, r, a * .60 * f); } };
     I.alin.forEach((P, i) => kir(P, [0, .16, .42, .72][y] * (1 - .15 * i), 1)); for (const Y of I.yan) Y.forEach((P, i) => kir(P, [0, .22, .52, .85][y] * (i < 3 ? .55 : i < 5 ? .55 : i === 5 ? .95 : i === 6 ? .4 * (y > 1) : .5), i === 5 ? 1.5 : .8));
   }
-  if (o.kas) kasCiz(g, W, I, o.kas, o.kasrenk || '#2a1d14'); g.restore();
+  if (o.kas) yield* kasCiz(g, W, I, o.kas, o.kasrenk || '#2a1d14'); g.restore();
 }
 // göz resmi (W x W; iris ortada, yarıçapı 0,2 W). Üst kapak gölgesi ve ışık noktası içinde
 export function gozCiz(g, W, no) {
