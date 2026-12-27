@@ -11,6 +11,7 @@ import { DUKKAN, DK, TIP } from './dukkan.js';
 import { KAR } from './kariyer.js';
 import * as FY from './fiyat.js';
 import { YERLER, TOPTANCI } from './isyeri-yer.js';
+import { SP } from './siparis.js'; // telefondan mal siparişi
 const { min, max, floor, round, hypot, sin, cos, atan2, PI, ceil, abs } = Math, clamp = (v, a, b) => min(b, max(a, v)), tam = (v, a, b, y = a) => typeof v === 'number' && Number.isFinite(v) ? clamp(floor(v), a, b) : y, simdi = () => Date.now() / 1000, tl = FY.tl;
 export const E = FY.ISYERI, KAT = E.kat;
 // tür: grup hangi toptancı, ort bir satışın ortalama tutarı (₺)
@@ -29,7 +30,7 @@ export function temiz(h) {
   for (const id of Object.keys(nes(h.L)).slice(0, 40)) {
     const q = h.L[id]; if (!IY.test(id) || !q || typeof q !== 'object') continue; const P = (Array.isArray(q.p) ? q.p : []).slice(0, 2).filter(Array.isArray).map(p => [tam(p[0], 0, KISI.length - 1), tam(p[1], 1, 5, 1)]); if (!P.length) P.push(ilkKisi(id, 0));
     const kt = E.reklam.some(r => r[1] === q.m?.[0]) ? q.m[0] : 0, kl = kt && Number.isFinite(q.m[1]) ? clamp(q.m[1], 0, E.reklamEn * 60) : 0;
-    c.L[id] = { a: adTemiz(q.a) || bosAd(id), r: tam(q.r, 0, rafCiro(id), 0), k: tam(q.k, 0, 1e9, 0), c: tam(q.c, 0, 1e12, 0), b: Number.isFinite(q.b) ? clamp(q.b, 0, 1e4) : 0, p: P, m: kl > 0 ? [kt, kl] : [0, 0], u: q.u ? 1 : 0 };
+    c.L[id] = { a: adTemiz(q.a) || bosAd(id), r: tam(q.r, 0, rafCiro(id), 0), k: tam(q.k, 0, 1e9, 0), c: tam(q.c, 0, 1e12, 0), b: Number.isFinite(q.b) ? clamp(q.b, 0, 1e4) : 0, p: P, m: kl > 0 ? [kt, kl] : [0, 0], u: q.u ? 1 : 0 }; SP.oku(c.L[id], q, rafCiro(id) / KAT);
   }
   for (const t in TUR) { const n = tam(h.y?.[t], 0, 1e6, 0); if (n) c.y[t] = n; } return c;
 }
@@ -77,7 +78,7 @@ export const IS = {
   sonFiyat(id, i, sv) { return round(this.boy(id).raf * (i ? E.ikiSv : 1) * E.svF[sv - 1] / 100) * 100; }, // bu seviyeye çıkmanın fiyatı
   ikinci(id) { return YER.get(id).boy === 2 ? round(this.boy(id).raf * E.ikiF / 100) * 100 : 0; },
   kisiTop(id) { const q = this.B(id); let n = 0; q?.p.forEach(([, sv], i) => { if (i) n += this.ikinci(id); for (let s = 2; s <= sv; s++) n += this.sonFiyat(id, i, s); }); return n; },
-  satisF(id) { const q = this.B(id); return q ? round((this.fiyat(id) + this.kisiTop(id)) * E.sat / 10) * 10 + floor(q.r / KAT) : 0; }, // dükkân ve personel %60, raftaki mal aldığın fiyata
+  satisF(id) { const q = this.B(id); return q ? round((this.fiyat(id) + this.kisiTop(id)) * E.sat / 10) * 10 + floor(q.r / KAT) + (q.s ? q.s[0] : 0) : 0; }, // dükkân ve personel %60, raftaki mal aldığın fiyata
   al(id, ad, bedava) { // bedava: yalnız yönetici panelinden
     const y = YER.get(id); if (!y) return yok('Bu dükkân satılık değil'); if (this.B(id)) return yok('Bu dükkân zaten senin'); const n = bedava ? 0 : this.fiyat(id), m = KAR.mesgul(); if (m) return yok(m); if (KAR.para < n) return yok(`${tl(n - KAR.para)} eksik`);
     const a = adTemiz(ad) || y.ad || bosAd(id), ok = KAR.islem(() => { const d = D(); if (d.L[id] || !KAR.harca(n, 'Dükkân, ' + y.semt)) return false; d.L[id] = { a, r: round(rafCiro(id) * E.ilk), k: 0, c: 0, b: 0, p: [ilkKisi(id, 0)], m: [0, 0], u: 0 }; if (!d.z) d.z = floor(simdi()); d.t[0]++; }); if (!ok) return yok('Satın alınamadı, paran sende'); this.degisti(id); return { ok, n };
@@ -125,19 +126,19 @@ export const IS = {
     const d = D(), L = Object.keys(d.L).filter(i => YER.has(i)); if (!L.length) { d.z = floor(s); return 0; } if (!d.z) d.z = floor(s); const g = s - d.z; let n = 0;
     if (g < -3) { d.h = max(d.h, min(d.z, floor(s) + 86400)); d.z = floor(s); this.kirli = 1; return 0; } // saat geri alınmış
     const h0 = d.h; if (h0 > s) d.h -= min(8 * max(0, min(g, 3)), h0 - s); if (d.h <= s) d.h = 0;
-    if (g > 20) { const bas = max(d.z, h0), say = clamp(s - bas, 0, E.saat * 3600); if (!d.h && say > 0) { const o = this.ozet ||= { n: 0, bos: [], sn: 0 }; for (const id of L) { const q = d.L[id], v = q.r > 0, m = this.kapali(id, q, say, g); n += m; if (v && !q.r) o.bos.push(id); this.yansit(id); } o.n += n; o.sn += say; } d.z = floor(s); this.kirli = 1; return n; }
-    if (g >= .95) { for (const id of L) { this.canli(id, d.L[id], min(g, 3)); this.yansit(id); } d.z = g < 3 ? d.z + g : floor(s); } return 0;
+    if (g > 20) { const bas = max(d.z, h0), say = clamp(s - bas, 0, E.saat * 3600); if (!d.h && say > 0) { const o = this.ozet ||= { n: 0, bos: [], sn: 0 }; for (const id of L) { const q = d.L[id], v = q.r > 0, m = SP.kapali(id, q, say, g, h0); n += m; if (v && !q.r) o.bos.push(id); this.yansit(id); } o.n += n; o.sn += say; } d.z = floor(s); this.kirli = 1; return n; }
+    if (g >= .95) { for (const id of L) { this.canli(id, d.L[id], min(g, 3)); SP.canli(id, d.L[id], g); this.yansit(id); } d.z = g < 3 ? d.z + g : floor(s); } return 0;
   },
   satildi(id, n) { const C = this.C, o = MODEL.get(id); if (!o || !C || this.sessiz) return; const y = C.yaya(), p = y?.on ? y.pos : C.P.pos, d = YER.get(id), u = hypot(p.x - d.x, p.z - d.z); if (u < 70) try { o.musteri?.(1); } catch (e) { console.error('müşteri', e); } if (u < 16 && y?.on && C.mode() === 'play' && C.snd.tone) { C.snd.tone(1420, 1420, .05, .035, 'triangle'); C.snd.tone(1890, 1890, .12, .03, 'triangle', .06); } },
   bosaldi(id, q) { q.b = 0; this.hed.delete(id); if (q.u) return; q.u = 1; this.kirli = 2; this.haber(id, 'bos'); },
-  haber(id, ne) { if (!this.KL.some(k => k[0] === id && k[1] === ne)) this.KL.push([id, ne]); if (ne === 'bos') KAR.al('telefon')?.bildir?.('dukkanlarim'); }, // bildirim sırası: oynarken, görev ve yarış dışında çıkar
+  haber(id, ne) { if (!this.KL.some(k => k[0] === id && k[1] === ne)) this.KL.push([id, ne]); if (ne === 'bos') KAR.al('telefon')?.bildir?.('dukkanlarim'); else if (ne === 'para' || ne === 'geldi') KAR.al('telefon')?.bildir?.('siparis'); }, // bildirim sırası: oynarken, görev ve yarış dışında çıkar
   // ---------- her kare ----------
   kare(dt) {
     const C = this.C; if ((this.sn += dt) >= .5) { this.sn = 0; this.zaman(); this.yayaYol(); if (this.sah) { const q = this.B(this.sah.id); if (!q) this.sah = null; } }
     if (this.kirli && (this.yazT += dt) > (this.kirli > 1 ? .5 : 12)) { this.yazT = 0; this.kirli = 0; KAR.kaydet(); } if ((this.koliT = (this.koliT || 0) - dt) < 0) { this.koliT = 1; this.koliler(); } this.sar(); if (this.sah) this.sahneKare(dt); this.kucak();
     if (C.mode() !== 'play' || C.race.on || KAR.mesgul()) { this.sak = 0; return; } if ((this.sak = (this.sak || 0) + dt) < 2.2) return;
-    const o = this.ozet; if (o) { this.ozet = null; const b = this.benim; if (o.n >= 50 && o.sn > 60) { C.toast(`Sen yokken ${b.length > 1 ? 'dükkânların' : 'dükkânın'} ${tl(o.n)} sattı${o.bos.length ? '. Raflar boşaldı, mal getir' : ''}`, 5); this.sak = -4; if (o.bos.length) KAR.al('telefon')?.bildir?.('dukkanlarim'); return; } }
-    const k = this.KL.shift(); if (!k) return; const q = this.B(k[0]); if (!q || k[1] === 'bos' && q.r > 0) return; C.toast(k[1] === 'bos' ? `${q.a}: raflar boşaldı, mal getir` : `${q.a}: reklam bitti`, 4); C.snd.tone?.(660, 660, .12, .09, 'sine'); C.snd.tone?.(520, 520, .2, .08, 'sine', .13); this.sak = -3;
+    const o = this.ozet; if (o) { this.ozet = null; const b = this.benim; if (o.n >= 50 && o.sn > 60 || o.sg) { C.toast(SP.ozet(o, b), o.sg ? 7 : 5); this.sak = -4; if (o.bos.length) KAR.al('telefon')?.bildir?.('dukkanlarim'); return; } }
+    const k = this.KL.shift(); if (!k) return; const q = this.B(k[0]); if (!q || k[1] === 'bos' && q.r > 0) return; const yz = SP.yazi(k[0], k[1], q); if (yz === null) return; C.toast(yz ? yz : k[1] === 'bos' ? `${q.a}: raflar boşaldı, mal getir` : `${q.a}: reklam bitti`, 4); C.snd.tone?.(660, 660, .12, .09, 'sine'); C.snd.tone?.(520, 520, .2, .08, 'sine', .13); this.sak = -3;
   },
   sakla() { if (this.kirli) { this.kirli = 0; KAR.simdiYaz(); } },
   // ---------- yaya caddesindeki dükkân: haritada kapısı görünür; arabayla giderken rota yanaşılan yere, inince kapıya ----------
@@ -200,12 +201,12 @@ const deneler = C => {
   return [
     { bolum: B, ad: 'Bedava dükkân al (en yakın)', f() { const id = yakinlar(C, IS.YERLER.map(y => y.id).filter(i => !IS.B(i)))[0]; if (!id) return T('Bütün dükkânlar zaten senin'); const r = IS.al(id, '', 1), m = uzak(C, YER.get(id)); T(r.ok ? `${IS.B(id).a} artık senin: ${YER.get(id).semt}, ${m < 995 ? round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km'} ötede` : r.neden || 'Alınamadı', 4); } },
     { bolum: B, ad: dol.ad, f() { if (dol.f()) T('Bütün dükkânlarında raflar doldu'); } }, { bolum: B, ad: bos.ad, f() { if (bos.f()) T('Raflar boşaldı, satış durdu'); } },
-    { bolum: B, ad: '1 saat geçsin', f() { const L = IS.benim; if (!L.length) return once(); let n = 0; IS.sessiz = 1; try { KAR.islem(() => { for (const id of L) for (let i = 0; i < 3600; i++) { const q = D().L[id]; if (!(q?.r > 0)) break; n += IS.canli(id, q, 1); } }); } finally { IS.sessiz = 0; } for (const id of L) IS.yansit(id); IS.ek?.yenile?.(); T(n ? `1 saat geçti: ${tl(n)} satış, para kasada` : 'Raflar boş, satış olmadı. Önce mal getir', 4); } },
+    { bolum: B, ad: '1 saat geçsin', f() { const L = IS.benim; if (!L.length) return once(); let n = 0; IS.sessiz = 1; try { KAR.islem(() => { for (const id of L) for (let i = 0; i < 3600; i++) { const q = D().L[id]; if (!(q?.r > 0 || q?.s)) break; n += IS.canli(id, q, 1); SP.canli(id, q, 1); } }); } finally { IS.sessiz = 0; } for (const id of L) IS.yansit(id); IS.ek?.yenile?.(); T(n ? `1 saat geçti: ${tl(n)} satış, para kasada` : 'Raflar boş, satış olmadı. Önce mal getir', 4); } },
     { bolum: B, ad: 'Kasaya 10.000 ₺', f() { const id = yakinlar(C, IS.benim)[0]; if (!id) return once(); if (KAR.islem(() => { D().L[id].k += 10000; })) { IS.ek?.yenile?.(); T(`${IS.B(id).a}: kasada ${tl(IS.B(id).k)} var`); } } },
     { bolum: B, ad: 'En yakın dükkânıma ışınla', f() { const id = yakinlar(C, IS.benim)[0]; if (!id) return once(); return gotur(C, { id }).catch(e => { console.warn('ışınlama', e); T('Işınlanamadı'); }); } },
     { bolum: B, ad: 'Toptancıya ışınla', f() { const id = yakinlar(C, IS.benim)[0], d = id ? IS.toptanci(id) : DK.en_yakin('toptan')?.d; if (!d) return T('Toptancı bulunamadı'); return gotur(C, d).catch(e => { console.warn('ışınlama', e); T('Işınlanamadı'); }); } }];
 };
 export default function (KAR_, C) {
-  if (!C.IZ) return; IS.C = C; KAR.isyeri = IS; D(); IS.zaman(); (KAR.DENE ||= []).push(...deneler(C)); KAR.kanca('kare', dt => { IS.kare(dt); }); addEventListener('pagehide', () => IS.sakla()); document.addEventListener('visibilitychange', () => { if (document.hidden) IS.sakla(); });
+  if (!C.IZ) return; IS.C = C; KAR.isyeri = IS; D(); IS.zaman(); (KAR.DENE ||= []).push(...deneler(C)); SP.kur(C); KAR.kanca('kare', dt => { IS.kare(dt); }); addEventListener('pagehide', () => IS.sakla()); document.addEventListener('visibilitychange', () => { if (document.hidden) IS.sakla(); });
   import('./bagaj.js').then(m => { IS.BG = m.BAGAJ; IS.BAG = m.BAG; }).catch(() => { }); const p = import('./isyeri-ekran.js').then(m => { IS.ek = m.default(IS, KAR, C); }).catch(e => console.error('iş yeri ekranı', e)); KAR.kanca('kamera', (dt, pn) => IS.ek?.kamera?.(dt, pn, MODEL) || false); return p;
 }

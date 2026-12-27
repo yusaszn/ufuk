@@ -65,6 +65,7 @@ export const ISYERI = {
   ilk: .25, sat: .6, kapali: 1 / 3, saat: 8, // ilk: dükkânla gelen mal (rafın payı), kapali: oyun kapalıyken hız, saat: en çok kaç saat sayılır
   sv: [1, 1.25, 1.5, 1.8, 2.2], svF: [0, 1.5, 2.5, 4, 6], iki: .35, ikiF: 3, ikiSv: .4, enKat: 4, // personel: seviye hızı, seviye fiyatı (raf katı); ikinci çalışanın payı, işe alma fiyatı, seviye fiyat payı
   reklam: [[15, 1.5, .15, 'Kısa tanıtım'], [30, 2, .5, 'Öne çıkan gönderi'], [60, 2.5, 1.4, 'Bütün şehre reklam']], reklamEn: 240, // [dakika, hız, fiyat (raf katı), ad]; en çok toplam dakika
+  siparis: { nak: .2, az: 1000, sn: [60, 25, 90, 300], esik: [.25, .5], dip: .05 }, // telefondan mal siparişi (js/siparis.js): nakliye payı, en az mal ₺, süre [taban sn, kaç metrede 1 sn, en az, en çok], otomatik siparişin raf eşikleri, dip: kasa yetmezse raf buna inene dek beklenir
   yuk: { van: 40000, tir: 40000, ran: 20000, suv: 20000, kale: 20000, jip: 20000, ank: 20000, avc: 15000, tsw: 15000 }, yukD: 10000 }; // arabanın taşıdığı mal, ₺; yazmayanlar yukD
 // ---------- kazanç ----------
 // Görev dosyaları kendi küçük sayılarıyla hesaplar (taksi metresi gibi), motor hepsini tek çarpanla büyütür: [çarpan, seviye üssü] (üst seviyede işler kendiliğinden de büyüdüğü için).
