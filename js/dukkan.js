@@ -28,6 +28,7 @@
 import { THREE, U, canvas, tex, std } from './gfx.js';
 import { CITY } from './world.js';
 import { KAR } from './kariyer.js';
+import { isaret } from './yol-doku.js';
 const { sin, cos, abs, min, max, hypot, atan2, PI } = Math, clamp = (v, a, b) => min(b, max(a, v));
 export const DUKKAN = [];
 export const TIP = {
@@ -106,8 +107,8 @@ export const DK = {
   },
   _sil(s) { s.is = null; const g = s.g; s.g = s.kare = null; s.gor = 0; if (!g) return; try { s.silF?.(); } catch (e) { console.error(e); } g.removeFromParent(); g.traverse(o => { if (o.geometry && !o.geometry.userData.ortak) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (m.userData.ortak) continue; for (const k in m) if (m[k]?.isTexture && !m[k].userData.ortak) m[k].dispose(); m.dispose(); } }); },
   // ---------- yerdeki durma alanı (görev motorunun çizgisi) ----------
-  _halka(s) { const M = this.C.ms(), d = s.d; if (!M || d.halka === false) return; const r = TIP[d.tip].renk, ek = (n, t) => { const h = M.halka(n, t, r); M.H.delete(h); s.h.push(h.m); }; if (s.dur) ek(s.dur, 'dur'); if ((d.gir || 'yaya') !== 'araba') ek(s.kapi, 'yaya'); },
-  _halkaSil(s) { for (const m of s.h) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } s.h = []; },
+  _halka(s) { const d = s.d, T = TIP[d.tip]; if (d.halka === false) return; const m = isaret(this.C.W, d.tip, T.ikon, T.renk, { dur: s.dur, yaya: (d.gir || 'yaya') !== 'araba' ? s.kapi : null }), ac = () => { this.hz = 1; m.giz = true; m.visible = this.oy !== false; }; m.visible = this.hz === 1; this.C.scene.add(m); s.h.push(m); if (!this.hz) { const q = this.C.derle?.(m); q?.then ? q.then(ac, ac) : ac(); } },
+  _halkaSil(s) { for (const m of s.h) { m.removeFromParent(); m.geometry.dispose(); } s.h = []; },
   // ---------- harita ----------
   _ikon(g, t, x, y, r) { g.save(); g.translate(x, y); g.scale(r / 12, r / 12); g.translate(-12, -12); g.fillStyle = '#11151c'; g.fill(yolu(t), 'evenodd'); g.restore(); },
   mini(pt, g) { for (const s of this.S) { if (s.d.simge === 0) continue; const q = pt((s.simge || s.hedef).x, (s.simge || s.hedef).z, TIP[s.d.tip].renk, 13); if (q) this._ikon(g, s.d.tip, q[0], q[1], 10.5); } },
