@@ -72,7 +72,7 @@ export const YR = {
       const P = r.P, i = r.pi, u = p.fw.x * P.dx[i] + p.fw.z * P.dz[i]; tersB -= dt; if (u < -.4 && p.vel.x * P.dx[i] + p.vel.z * P.dz[i] < -4) { if ((ters += dt) > 1.2 && tersB < 0) { tersB = 6; C.toast('Ters yöne gidiyorsun', 2.4); } } else ters = 0; }
   },
   cb(k, v) { // yarış olayları; true dönerse main.js'in eski davranışı çalışmaz
-    const r = C.race, e = r.ev, { toast, snd } = C; if (k === 'count') { if (e.mod !== 'drag') return false; if (v <= 0) { snd.beep(true); C.P.nitro = 1; } return true; } if (k === 'erken') { toast('Erken bastın, 0,7 saniye beklersin', 2.6); return true; } if (k === 'tur') { toast(v >= r.P.tur ? 'Son tur' : v + '. tur', 2.2); snd.ding(); return true; } if (k === 'elen') { toast(`${v} elendi, ${r.bots.length + 1} kişi kaldı`, 2.4); snd.ding(); return true; } if (k === 'drift') { if (v < 0) toast('Çarptın, kombo gitti', 1.6); else if (v >= 100) { toast('+' + say(v), 1.4); snd.tone(1175, 1175, .14, .07); } return true; }
+    const r = C.race, e = r.ev, { toast, snd } = C; if (k === 'count') { if (e.mod !== 'drag') return false; if (v <= 0) { snd.beep(true); C.P.nitro = 1; } return true; } if (k === 'erken') { toast('Erken bastın, 0,7 saniye beklersin', 2.6); return true; } if (k === 'tur') { toast(v >= r.P.tur ? 'Son tur' : v + '. tur', 2.2); snd.ding(); return true; } if (k === 'elen') { { const n = this.lobiKalan?.() || r.bots.length + 1; toast(n > 1 ? `${v} elendi, ${n} kişi kaldı` : `${v} elendi`, 2.4); }; snd.ding(); return true; } if (k === 'drift') { if (v < 0) toast('Çarptın, kombo gitti', 1.6); else if (v >= 100) { toast('+' + say(v), 1.4); snd.tone(1175, 1175, .14, .07); } return true; }
     if (k !== 'finish') return false; this.sonuc(); return true;
   },
   sonuc() {

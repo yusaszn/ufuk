@@ -11,7 +11,7 @@ const C = THREE.ShaderChunk;
 // coneCos arabanın yatışını, penumbraCos sis farı payını (eksi işaret: selektör) taşır; ikisini main.js/aimHead yazar.
 // Far: yuvarlak koni yerine yeni nesil LED huzmesi. Keskin üst çizgi, geniş yatay bant, sağda hafif basamak.
 C.lights_pars_begin = C.lights_pars_begin.replace('void getSpotLightInfo(', `float ledBeam(vec3 p,vec3 d,float ro,float pk){
-vec3 up=(viewMatrix*vec4(0.,1.,0.,0.)).xyz,r0=normalize(cross(d,up)),u0=cross(r0,d);float z=dot(p,d);if(z<.3)return 0.;
+vec3 up=(viewMatrix*vec4(0.,1.,0.,0.)).xyz,r0=normalize(cross(d,up)),u0=cross(r0,d);float z=dot(p,d);if(z<.3)return 0.;if(pk<-.97){vec3 q0=p-d*z;return pow(smoothstep(.62,0.,length(q0)/z),1.4);}
 float cr=cos(ro),sr=sin(ro);vec3 u=u0*cr+r0*sr,r=r0*cr-u0*sr;float X=dot(p,r),ax=abs(X),x=X/z,y=dot(p,u)/z,w=(abs(pk)-.05)/.9,near=smoothstep(.72,.86,z);
 float q=-y,on=smoothstep(-.005,.005,q),k=max(q,0.);
 float edge=smoothstep(0.,.25+.27*z,.9+.45*z-ax)*near,flat_=min(z/9.,1.);

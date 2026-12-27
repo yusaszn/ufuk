@@ -12,8 +12,8 @@ const C = (x, z, yaw, gen, zem, kx) => ({ x: yuv(x + Math.sin(yaw) * 2.4), z: yu
 export const YERLER = [
   { id: 'iy1', tur: 'telefon', boy: 1, semt: 'Belsa', yer: 'Belsa Plaza doğu girişinin sağı', ad: '', ...C(-436.42, -1678.23, 1.7014, 6.6, 17.36, 0) },
   { id: 'iy2', tur: 'giyim', boy: 1, semt: 'Belsa', yer: 'Belsa Plaza doğu girişinin solu', ad: '', ...C(-433.79, -1658.2, 1.7014, 6.6, 16.46, 0) },
-  { id: 'iy3', tur: 'telefon', boy: 2, semt: 'Fethiye Caddesi', yer: 'Fethiye Caddesi ortası', ad: 'Cebimo Premium', ...O(-747.965, -1568.135, 1.7903, 8.88, 15.19, 3.6, 0), dur: { x: -111.15, z: -15.78, a: -.01 } },
-  { id: 'iy4', tur: 'market', boy: 0, semt: 'Fethiye Caddesi', yer: 'Fethiye Caddesi, camiye doğru', ad: '', ...O(-739.2, -1581.92, -1.3353, 4.28, 15.69, 3.6, 1.3), dur: { x: 122.26, z: 26.7, a: 3.115 } },
+  { id: 'iy3', tur: 'telefon', boy: 2, semt: 'Fethiye Caddesi', yer: 'Fethiye Caddesi ortası', ad: 'Cebimo Premium', ...O(-747.965, -1568.135, 1.7903, 8.88, 15.19, 3.6, 0), dur: { x: -111.21, z: -9.78, a: -.01 }, alan: [[-4.44, -6.9, 4.44, -1.1], [-2.6, 0, 2.6, 4.6]] },
+  { id: 'iy4', tur: 'market', boy: 0, semt: 'Fethiye Caddesi', yer: 'Fethiye Caddesi, camiye doğru', ad: '', ...O(-739.2, -1581.92, -1.3353, 4.28, 15.69, 3.6, 1.3), dur: { x: 122.41, z: 20.7, a: 3.115 }, alan: [[-2.14, -6.9, 2.14, -1.1], [-1.8, 0, 2.6, 4.6]] },
   { id: 'iy5', tur: 'giyim', boy: 1, semt: 'Çarşı', yer: 'Alemdar Caddesi', ad: '', ...O(-548.055, -1483.34, 1.7874, 8.64, 16.07, 3.6, 0) },
   { id: 'iy6', tur: 'giyim', boy: 2, semt: 'Yahya Kaptan', yer: 'Yahya Kaptan çarşı girişi', ad: '', ...O(3466.75, -1904.85, .6662, 12.14, 5.57, 2.74, 0) },
   { id: 'iy7', tur: 'kafe', boy: 1, semt: 'Başiskele sahili', yer: 'Liman Caddesi, deniz kıyısı', ad: '', x: -1650, z: 3986, yaw: -.41, en: 10, derin: 9, gen: 8.6, cep: 'bina', arka: -4, on: 1.4, ic: 5.4, zem: 1.94, ust: 3.5, kapi: { x: 0, z: 2.9 }, alan: [[-5, 4.5, 5, 9]] },

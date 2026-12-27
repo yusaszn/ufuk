@@ -25,7 +25,7 @@ export const adTemiz = s => String(s ?? '').replace(/[<>\p{C}]/gu, '').replace(/
 // ---------- kayıt: ne gelirse gelsin düzgün bir kayıt döner ----------
 const nes = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, rafCiro = id => (YER.has(id) ? E.boy[YER.get(id).boy] : E.boy[2]).raf * KAT;
 export function temiz(h) {
-  h = nes(h); const c = { v: 1, z: tam(h.z, 0, 1e11, 0), h: tam(h.h, 0, 1e11, 0), L: {}, y: {}, t: [0, 1, 2].map(i => tam(h.t?.[i], 0, 1e12, 0)) };
+  h = nes(h); const c = { v: 1, z: tam(h.z, 0, 1e11, 0), h: min(tam(h.h, 0, 1e11, 0), floor(simdi()) + 86400), L: {}, y: {}, t: [0, 1, 2].map(i => tam(h.t?.[i], 0, 1e12, 0)) };
   for (const id of Object.keys(nes(h.L)).slice(0, 40)) {
     const q = h.L[id]; if (!IY.test(id) || !q || typeof q !== 'object') continue; const P = (Array.isArray(q.p) ? q.p : []).slice(0, 2).filter(Array.isArray).map(p => [tam(p[0], 0, KISI.length - 1), tam(p[1], 1, 5, 1)]); if (!P.length) P.push(ilkKisi(id, 0));
     const kt = E.reklam.some(r => r[1] === q.m?.[0]) ? q.m[0] : 0, kl = kt && Number.isFinite(q.m[1]) ? clamp(q.m[1], 0, E.reklamEn * 60) : 0;
@@ -144,7 +144,7 @@ export const IS = {
   yayaYol() {
     const C = this.C; if (!DK.S.length) return; const U = this.uzL ||= DK.S.filter(s => YER.has(s.d.id) && s.dur && hypot(s.dur.x - s.kapi.x, s.dur.z - s.kapi.z) > 30).map(s => { s.simge = s.kapi; return s; }); if (!U.length || C.mode() !== 'play') return;
     const w = C.wp(), Y = C.yaya(), yur = !!Y?.on && !Y.yl, p = Y?.on ? Y.pos : C.P.pos, ayni = q => w && abs(w.x - q.x) < 1 && abs(w.z - q.z) < 1; for (const s of U) { const m = hypot(s.dur.x - p.x, s.dur.z - p.z); if (ayni(s.kapi) && !yur && m > 25) { C.hedef(s.dur.x, s.dur.z, s.d.ad); this.yy = s; return; } if (ayni(s.dur) && (w.ad === s.d.ad || !this.yy)) this.yy = s; }
-    const s = this.yy; if (!s) return; if (yur && (!w || ayni(s.dur))) { if (hypot(s.dur.x - p.x, s.dur.z - p.z) < 90) { this.yy = null; if (hypot(s.kapi.x - p.x, s.kapi.z - p.z) > 14) { C.hedef(s.kapi.x, s.kapi.z, s.d.ad); C.toast(`${s.d.ad}: kapıya kadar yürü`, 3); } } } else if (!w && hypot(s.dur.x - p.x, s.dur.z - p.z) > 60 || w && !ayni(s.dur)) this.yy = null; // rota silindi ya da değişti
+    const s = this.yy; if (!s) return; if (yur && (!w || ayni(s.dur))) { const k = s.kapi, u = hypot(k.x - p.x, k.z - p.z); if (hypot(s.dur.x - p.x, s.dur.z - p.z) < 90 || u < 160) { this.yy = null; if (u > 14) { C.hedef(k.x, k.z, s.d.ad); const q = C.wp(); if (q) { q.yol = [[p.x, p.z], [k.x, k.z]]; q.km = u / 1000; q.t = Infinity; } /* yayaya düz çizgi: araba yollarından hesaplanan rota onu caddeden uzağa, kilometrelerce dolaştırıyordu */ C.toast(`${s.d.ad}: kapıya kadar yürü`, 3); } } } else if (!w && hypot(s.dur.x - p.x, s.dur.z - p.z) > 60 || w && !ayni(s.dur)) this.yy = null; // rota silindi ya da değişti
   },
   // ---------- toptancı ----------
   toptanci(id) { const g = TUR[YER.get(id).tur].grup, L = DK.hepsi('toptan').filter(q => q.d.top.tur === g); return L[0]?.d || null; }, malRota(id) { const d = this.toptanci(id); if (!d) return false; DK.rota(d); this.C.toast(`Rota: ${d.ad}`, 2.6); return true; },
@@ -167,7 +167,7 @@ export const IS = {
     const arac = (x, z, e = .34) => { if (!q) return false; const dx = x - q.x, dz = z - q.z; return abs(dx * q.c - dz * q.s) < q.hx + e && abs(dx * q.s + dz * q.c) < q.hz + e; }, acik = (x, z) => { const y = gy(x, z, k.y); return abs(y - k.y) < .7 && !arac(x, z) && (!Y.bos || Y.bos(x, z, y)); };
     let u = 1, ay = 0, en = -9; for (const a of [0, .5, -.5, .95, -.95, 1.3, -1.3]) { let m = 0; const X = sin(s.d.yaw + a), Z = cos(s.d.yaw + a); for (let b = .4; b <= 4.21 && acik(k.x + X * b, k.z + Z * b); b += .4) m = b; const p = m - abs(a) * .7; if (m >= 1 && p > en + .01) { en = p; u = m; ay = a; } } // kapıya engelsiz varılan en uzun yön; araba kapının önündeyse yandan
     const yo = s.d.yaw + ay, ux = sin(yo), uz = cos(yo), ky = [1.1, -1.1].find(e => acik(k.x + ux * u + uz * e, k.z + uz * u - ux * e)) || 0;
-    const S = this.sah = { id, n: r.n, t: 0, faz: 'perde', dolu: 0, a: { x: k.x + ux * u, z: k.z + uz * u }, b: { x: k.x, z: k.z }, yon: yo + PI, kap: s.d.yaw + PI, yig: null }; const git = () => { if (this.sah !== S) return; const p = Y.pos; if (!Y.on) { this.sahneBit(1); return; } p.x = S.a.x; p.z = S.a.z; p.y = gy(p.x, p.z, k.y); Y.vel.x = Y.vel.y = Y.vel.z = 0; Y.yon = S.yon; Y.cy = S.yon + (ay > 0 ? -.8 : .8); Y.cp = .16; if (Y.uz === 3) Y.uz = 1; Y.sabitle?.(); S.faz = 'yuru'; S.t = 0; S.el = 1; C.snd.hiss?.(.12, .06, 700); this.yigin(S, ky, uz, ux); };
+    const S = this.sah = { id, n: r.n, t: 0, faz: 'perde', dolu: 0, a: { x: k.x + ux * u, z: k.z + uz * u }, b: { x: k.x, z: k.z }, yon: yo + PI, kap: s.d.yaw + PI, yig: null }; const git = () => { if (this.sah !== S) return; const p = Y.pos; if (!Y.on) { this.sahneBit(1); return; } p.x = S.a.x; p.z = S.a.z; p.y = gy(p.x, p.z, k.y); Y.vel.x = Y.vel.y = Y.vel.z = 0; Y.yon = S.yon; Y.cy = S.yon + (ay > 0 ? -.95 : .95); Y.ct = 0; Y.cp = .16; if (Y.uz === 3) Y.uz = 1; Y.sabitle?.(); S.faz = 'yuru'; S.t = 0; S.el = 1; C.snd.hiss?.(.12, .06, 700); this.yigin(S, ky, uz, ux); };
     Y.stkSifir?.(); if (Y.perde) Y.perde(git); else git();
   },
   yigin(S, ac, uz, ux) { // başlangıçta yanda bekleyen koliler (ac: yana uzaklık, 0 kaldırır)
@@ -175,7 +175,7 @@ export const IS = {
   },
   sahneKare(dt) {
     const S = this.sah, C = this.C, Y = C.yaya(); if (!Y?.on || C.mode() !== 'play' || Y.yl || S.faz !== 'perde' && Y.st > .5) { this.sahneBit(1); return; } S.t += dt; if (S.faz === 'perde') { if (S.t > 3) this.sahneBit(1); return; }
-    if (S.faz === 'yuru') { const p = Y.pos, dx = S.b.x - p.x, dz = S.b.z - p.z, d = hypot(dx, dz); if (d < .12 || S.t > 4.5) { S.faz = 'koy'; S.t = 0; Y.vel.x = Y.vel.z = 0; } } else if (S.faz === 'koy') { if (S.el && S.t > .45) { S.el = 0; S.dolu = 1; this.yigin(S, 0); C.snd.tone?.(150, 80, .1, .16, 'sine'); C.snd.hiss?.(.08, .1, 900); this.yansit(S.id); } if (S.t > .95) this.sahneBit(); }
+    Y.ct = 0; /* kamera yanda kalsın, kutu görünsün; oyuncu yine çevirebilir */ if (S.faz === 'yuru') { const p = Y.pos, dx = S.b.x - p.x, dz = S.b.z - p.z, d = hypot(dx, dz); if (d < .12 || S.t > 4.5) { S.faz = 'koy'; S.t = 0; Y.vel.x = Y.vel.z = 0; } } else if (S.faz === 'koy') { if (S.el && S.t > .45) { S.el = 0; S.dolu = 1; this.yigin(S, 0); C.snd.tone?.(150, 80, .1, .16, 'sine'); C.snd.hiss?.(.08, .1, 900); this.yansit(S.id); } if (S.t > .95) this.sahneBit(); }
   },
   sahneBit(kes) { const S = this.sah; if (!S) return; this.sah = null; this.yigin(S, 0); this.yansit(S.id); const C = this.C, q = this.B(S.id); if (!q) return; C.snd.ding?.(); const k = this.yuk; C.toast(`${q.a}: ${tl(S.n)} mal rafa girdi, ${tl(S.n * KAT)} satacak${k ? `. Arabanda ${tl(k)} mal kaldı` : ''}`, 4.5); if (kes) this.kucak(); },
   sar() { // yürüyen kişiye takılır: sahnede adımları biz atarız, kollar kutuyu tutar
