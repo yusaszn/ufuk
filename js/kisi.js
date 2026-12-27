@@ -1,0 +1,54 @@
+// Kişi: parça parça giydirilen karakter (kod K1...). js/insan.js'in yerini tutar: aynı adlar, aynı Beden; eski 9 haneli kodlar eski sisteme (insan-eski.js) gider.
+// Parça dosyaları: js/kisi-<ad>.js (telefon) + -b.js (PC ek ayrıntı). Kod tablosu ve parça listesi js/kisi-liste.js, birleştirme js/kisi-motor.js.
+import * as THREE from '../lib/three.module.min.js';
+import { std, rep } from './gfx.js';
+import * as E from './insan-eski.js'; import * as L from './kisi-liste.js'; import * as M from './kisi-motor.js'; import { GEC } from './kisi-ag.js';
+export { KEMIK, INSAN_KAYNAK, SECENEK, VARSAY, iskelet, giysiRengi, rastgeleGor } from './insan-eski.js'; export { L as LISTELER };
+export const yeniMi = L.yeniMi, gorOku = k => L.yeniMi(k) ? L.oku(k) : E.gorOku(k), gorYaz = o => o?.yeni ? L.yaz(L.dogrula(o)) : E.gorYaz(o);
+export const eskiKod = k => L.yeniMi(k) ? E.gorYaz(E.gorOku(E.gorYaz(L.eskiye(L.oku(k))))) : k, yeniKod = k => L.yeniMi(k) ? k : L.yaz(L.eskiden(E.gorOku(k))); // eski sürüme / yeni sürüme en yakın görünüş
+GEC.f = yeniKod; // eski kayıtlı oyuncu kendi görünüşünün yeni hâline kendiliğinden geçer (kisi-ag.js)
+// ---------- paylaşılan şeyler: anahtar → sayaç ----------
+const ORT = new Map(), al = (k, f) => { let e = ORT.get(k); if (!e) { e = { n: 0, p: Promise.resolve().then(f) }; e.p.catch(() => { if (ORT.get(k) === e) ORT.delete(k); }); ORT.set(k, e); } e.n++; return e.p; }, birak = k => { const e = ORT.get(k); if (e && !--e.n) { ORT.delete(k); e.p.then(v => v.dispose(), () => { }); } };
+// ---------- malzemeler ----------
+const FIZ = THREE.ShaderChunk.lights_physical_pars_fragment, { geceK, sacK } = E;
+const tenK = en => sh => { geceK(sh, 1.3); rep(sh, 'fragmentShader', '#include <lights_physical_pars_fragment>', FIZ.replace('reflectedLight.directDiffuse += irradiance *', 'vec3 sar=vec3(.09,.05,.038);reflectedLight.directDiffuse+=clamp((dot(geometryNormal,directLight.direction)+sar)/(1.+sar),0.,1.)*directLight.color*')); rep(sh, 'fragmentShader', '#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nif(vMapUv.x>${(566 / 2048 * en).toFixed(5)}&&vMapUv.x<${(1018 / 2048 * en).toFixed(5)}&&vMapUv.y<.44)roughnessFactor=.13;`); };
+const giyK = sh => { geceK(sh); rep(sh, 'fragmentShader', '#include <map_fragment>', 'vec4 kD=texture2D(map,vMapUv),kN=texture2D(normalMap,vNormalMapUv);diffuseColor.rgb*=kD.rgb;'); rep(sh, 'fragmentShader', '#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(kN.b,.06,1.);'); rep(sh, 'fragmentShader', '#include <metalnessmap_fragment>', 'float metalnessFactor=kN.a;'); rep(sh, 'fragmentShader', '#include <normal_fragment_maps>', 'vec3 mN;mN.xy=(kN.rg*2.-1.)*normalScale;mN.z=sqrt(max(.02,1.-dot(mN.xy,mN.xy)));normal=normalize(tbn*mN);'); rep(sh, 'fragmentShader', '#include <lights_fragment_end>', '#include <lights_fragment_end>\n{float tuy=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.)*smoothstep(.55,.9,roughnessFactor)*(1.-metalnessFactor);reflectedLight.indirectDiffuse*=kD.a*(1.+tuy*.9);reflectedLight.indirectSpecular*=kD.a;reflectedLight.directDiffuse*=mix(1.,kD.a,.4)*(1.+tuy*.35);}'); };
+const malz = {
+  ten: (m, n) => std({ metalness: 0, roughness: .55, map: m, normalMap: n || null, normalScale: new THREE.Vector2(.8, -.8) }, tenK(1), 'kisiTen'), tek: m => std({ metalness: 0, roughness: .8, map: m, side: THREE.DoubleSide }, tenK(.5), 'kisiTek'),
+  giysi: (m, n) => std({ metalness: 1, roughness: 1, map: m, normalMap: n, normalScale: new THREE.Vector2(1, -1), side: THREE.DoubleSide }, giyK, 'kisiGiysi'), sac: (m, sv) => std({ metalness: 0, map: m, alphaTest: .42, alphaToCoverage: !sv, side: THREE.DoubleSide, roughness: .62 }, sacK, 'kisiSac'),
+  cam: o => { const c = L.CAMRENK[o.camr] || L.CAMRENK[0]; return std({ metalness: .25, roughness: .07, color: new THREE.Color(...M.lin(c[1])), transparent: true, opacity: Math.max(.12, c[2]), depthWrite: false, side: THREE.DoubleSide }, sh => geceK(sh), 'kisiCam'); },
+};
+let RT1; const derli = new Set(), dk = m => m.customProgramCacheKey() + !!m.normalMap + m.alphaToCoverage;
+async function derle(G, mt) { const u = globalThis.__ufuk, R = u?.R, ic = u?.KAR?.icSahne || null, da = m => (ic ? ic.id + '|' : '') + dk(m), yeni = mt.filter(m => !derli.has(da(m))); if (!R?.compileAsync || !yeni.length) return; const g = new THREE.SkinnedMesh(G, mt), e = R.getRenderTarget(); g.bind(new THREE.Skeleton([new THREE.Bone()]), new THREE.Matrix4()); g.receiveShadow = true; R.setRenderTarget(RT1 ||= new THREE.WebGLRenderTarget(1, 1)); let p; try { p = R.compileAsync(g, u.cam, ic || u.scene); } finally { R.setRenderTarget(e); } await Promise.race([p, new Promise(r => setTimeout(r, 6000))]); yeni.forEach(m => derli.add(da(m))); }
+// ---------- kişi kurma ----------
+const HAZ = new Map(), BKL = new Map(), EN = 5, anahtar = (o, sv, ek) => L.yaz(o) + '|' + sv + (ek ? '|' + JSON.stringify(ek) : ''), kaylar = L.ALAN.filter(a => a[2]).map(a => a[0]).concat(L.KASB), TENA = ['ten', 'goz', 'kas', 'kasr', 'sacr', 'cil', 'kiris', 'ben', 'ruj', 'far', 'allik', 'yara', 'boya', 'oje'];
+const tkk = (o, sv) => (sv < 2 && M.kasG(o)?.join()) || '';
+async function hazirla(o, sv, ek, k) {
+  if (!M.R_()) throw Error('çizici yok'); const c = o.cins ? 'k' : 'e', { T, G: G0 } = M.takim(o, ek), G = [{ b: 'beden', p: {}, e: await M.parca('beden-' + c, sv) }], tl = [], tut = (k, f) => { const p = al(k, f); tl.push(k); return p; };
+  try {
+    await Promise.all(G0.map(async x => { try { x.e = await M.parca(x.d, sv); } catch (e) { console.warn('parça inmedi', x.d, e?.message); } })); const ustA = G0.find(x => x.b === 'ust' && x.e?.ag)?.e.m.h.p[1]; for (const x of G0) if (x.e?.ag && !(sv === 2 && x.p.sv2 === 0) && !(x.b === 'kemer' && ustA < x.e.m.h.p[1])) G.push(x); /* üst parça beli örtüyorsa kemer çizilmez */
+    const Y = t => G.filter(x => x.e.m.t === t), gy = Y('giysi'), sc = Y('sac'), yer = new Map(), tek = sv === 2, an = sv ? 2 : 6, w = [1024, 512, 256][sv]; for (const m of [M.yerles(gy, tek ? 1 : 2), M.yerles(sc, 1)]) m.forEach((v, e) => yer.set(e, v)); if (tek) { yer.set(G[0].e, [0, 0, .5, 1]); gy.forEach(x => { const r = yer.get(x.e); yer.set(x.e, [.5 + r[0] * .5, r[1], r[2] * .5, r[3]]); }); }
+    const ad = L_ => L_.map(x => x.e.ad).join(), al_ = L_ => L_.map(a => o[a]).join('.'), gk = `G${sv}|${ad(G)}|${al_(kaylar)}|${o.yuz}`, tk = tkk(o, sv) + `T${sv}|${c}|${al_(TENA)}|${T.sac?.no | 0}.${T.sakal?.no | 0}.${T.sakal ? o.sakalr : 0}|${JSON.stringify(o.dovme)}|${!o.cins && (ek?.soyun || T.ust || T.alt?.tulum) ? 1 : o.cins && !ek?.soyun && (T.ust || T.alt?.tulum) ? 2 : 0}`, ek_ = `E${sv}|${gy.map(x => x.e.ad + ':' + ['r', 'q', 'd', 'b'].map(h => o[x.b + h] ?? '').join('.')).join()}|${o.maden}`, sk = `S${sv}|${ad(sc)}|${o.sacr}.${o.saca}.${o.sakalr}|${sc.filter(x => x.b !== 'sac' && x.b !== 'sakal').map(x => o[x.b + 'r']).join('.')}`;
+    const KG = sv < 2 ? M.kasG(o) : null; const g = await tut(gk, () => M.geometri(o, sv, G, yer)), mt = [], gr = g.userData.gr;
+    if (tek) mt.push(malz.tek((await tut('B' + tk + ek_, () => M.atlas(512, 256, 1, 1, async () => { const a = await M.tenDolu(o, 2, T, ek, [0, 0, .5, 1]), b = await M.giyDolu(o, 2, gy, yer); return { Q: [...a.Q, ...b.Q], son: () => { a.son(); b.son(); } }; }))).t));
+    else { const A = await tut(tk, () => M.atlas(w * 2, w, 1, an, () => M.tenDolu(o, sv, T, ek, [0, 0, 1, 1]))), n = KG ? null : await M.doku(G[0].e, 'n', sv, 0), nk = KG ? (await tut(`K${sv}|${c}|${(L.TEN[o.ten]?.d || (o.kiris > 1 ? 1 : 0))}` + (KG ? '|' + KG.join() : ''), () => M.atlas(w * 2, w, 0, an, () => M.tenNorm(o, sv, KG)))).t : null; if (n) { n.userData.kalici = 1; M.TXS.delete(n); } mt.push(malz.ten(A.t, nk || n)); if (gr.includes(1)) { const a = await tut(ek_, () => M.atlas(w * 2, w, 1, an, () => M.giyDolu(o, sv, gy, yer))), b = await tut(`N${sv}|${ad(gy)}`, () => M.atlas(w * 2, w, 0, an, () => M.normDolu(sv, gy, yer))); mt.push(malz.giysi(a.t, b.t)); } }
+    if (gr.includes(2)) mt.push(malz.sac((await tut(sk, () => M.atlas(w, w, 1, an, () => M.sacDolu(o, sv, sc, yer)))).t, sv)); if (gr.includes(3)) mt.push(malz.cam(o));
+    await derle(g, mt); M.supur(); return { k, g, mt, n: 0, sil() { tl.forEach(birak); mt.forEach(m => m.dispose()); } };
+  } catch (e) { tl.forEach(birak); throw e; }
+}
+const geri = H => { if (--H.n <= 0 && HAZ.get(H.k) !== H) H.sil(); }, bul = (o, sv, ek) => HAZ.get(anahtar(o, sv, ek)); // son 5 görünüş elde tutulur
+function yukleY(o, sv, ek) { const k = anahtar(o, sv, ek), h = HAZ.get(k); if (h) { HAZ.delete(k); HAZ.set(k, h); return Promise.resolve(h); } let p = BKL.get(k); if (!p) { p = hazirla(o, sv, ek, k).then(H => { HAZ.set(k, H); if (HAZ.size > EN) { const [a, b] = HAZ.entries().next().value; HAZ.delete(a); if (b.n <= 0) b.sil(); } return H; }).finally(() => BKL.delete(k)); BKL.set(k, p); } return p; }
+export const yukle = (kod, sv = 0) => L.yeniMi(kod) ? yukleY(L.oku(kod), sv).then(() => true, e => { console.warn('kişi yüklenemedi, eski görünüş', e); return E.yukle(eskiKod(kod), sv); }) : E.yukle(kod, sv);
+export const hazir = (kod, sv = 0) => L.yeniMi(kod) ? !!bul(L.oku(kod), sv) : E.hazir(kod, sv);
+export class Beden extends E.Beden {
+  // kod: K1... ya da eski 9 hane; ek (isteğe bağlı): { soyun: 'govde' | 'kol' | 'bacak', gizle: ['sapka', ...] } (dövme bakışı)
+  set(kod, seviye = this.sv, ek) {
+    if (!L.yeniMi(kod)) { if (this.H) this.kod = ''; return super.set(kod, seviye); } const no = ++this.no, o = L.oku(kod), h = bul(o, seviye, ek), k = anahtar(o, seviye, ek); this.kod = L.yaz(o); this.sv = seviye; if (this.hazir && this.H?.k === k) return Promise.resolve(true); if (h) { this.takH(h, o); return Promise.resolve(true); }
+    return yukleY(o, seviye, ek).then(H => { if (no !== this.no || this.bitti) return false; this.takH(H, o); return true; }, e => { console.warn('kişi kurulamadı, eski görünüş', e); if (no !== this.no || this.bitti) return false; const k_ = this.kod; return super.set(eskiKod(k_), seviye).then(r => { if (no + 1 === this.no) this.kod = k_; return r; }); });
+  }
+  kas(d) { const k = L.kasKoy(this.kod, L.kasD(d)); return k === this.kod ? Promise.resolve(true) : this.set(k, this.sv); } // spor: [göğüs-omuz-kol, sırt, bacak, karın] ya da { gogus, sirt, bacak, karin }, 0..1 (yalnız bu kişi; kendi karakterim için kisi-ag.js kasVer)
+  takH(H, o) { const e = this.H, es = this.kul; H.n++; this.H = H; this.kul = []; this.g.geometry = H.g; this.g.material = H.mt; es.forEach(E.birak); if (e) geri(e); this.iskeletKur(o.cins); const s = 1 + (o.boy || 0) * .0105; this.g.scale.setScalar(s); this.kisi.olcek = s; this.hazir = true; this.ucgen = H.g.userData.ucgen; this.degisti?.(this); }
+  kur(o, sv) { super.kur(o, sv); if (this.H) { geri(this.H); this.H = null; this.g.scale.setScalar(1); this.kisi.olcek = 1; } }
+  sil() { super.sil(); if (this.H) { geri(this.H); this.H = null; } }
+}
+export const olcum = () => ({ ...M.olcum(), ort: ORT.size, haz: HAZ.size });

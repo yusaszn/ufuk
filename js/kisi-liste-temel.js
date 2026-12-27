@@ -1,0 +1,4 @@
+// Temel: ten tonları (sıra js/kisi-yuz.js TON ile aynı, numara kalıcı) ve hazır yüzler (yuz1..yuz6 şekil anahtarları). Göz, kaş, kırışık, çil, ben adları js/kisi-yuz.js'te
+export default [];
+export const TEN = [{ ad: 'Çok açık', renk: '#e6c0a8', d: 0, k: [1.11, 1.37, 1.59] }, { ad: 'Açık', renk: '#dbac8f', d: 0, k: [0.995, 1.07, 1.11] }, { ad: 'Buğday', renk: '#cd9a78', d: 0, k: [0.858, 0.841, 0.76] }, { ad: 'Bronz', renk: '#bd8761', d: 0, k: [0.715, 0.63, 0.484] }, { ad: 'Esmer', renk: '#a16d4b', d: 0, k: [0.501, 0.398, 0.285] }, { ad: 'Koyu esmer', renk: '#80543a', d: 0, k: [0.303, 0.231, 0.171] }, { ad: 'Koyu', renk: '#613e2b', d: 0, k: [0.168, 0.125, 0.0978] }, { ad: 'Çok koyu', renk: '#472f22', d: 0, k: [0.0885, 0.074, 0.0648] }];
+export const YUZ = [['Olağan'], ['Keskin'], ['İnce'], ['Dolgun'], ['Kemerli'], ['Geniş'], ['Yumuşak']];

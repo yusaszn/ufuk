@@ -93,7 +93,7 @@ export default function (KAR_, C) {
 
   // ---------- görünüş panelleri ----------
   let X = null; const acik = ad => C.mode() === 'menu' && C.panel() === ad, yukleniyor = s => { s.textContent = ''; s.append(el('p', '', 'Yükleniyor')); };
-  const pan = (ad, f) => KAR.panel(ad, { ac(o) { X = null; yukleniyor(P[ad]); const y = gor().then(m => { if (!acik(ad)) return; X = m[f](C, P[ad], o); }).catch(e => { console.error('görünüş paneli', e); if (ad === 'olustur') { KAR.basla(); C.open('menu'); } else { C.toast('Dükkân şu an kapalı', 2.6); C.play(); } }); return y; }, kapat() { const x = X; X = null; x?.kapat(); }, esc() { if (X?.esc) X.esc(); else if (ad !== 'olustur') C.play(); } });
+  const pan = (ad, f) => KAR.panel(ad, { ac(o) { X = null; yukleniyor(P[ad]); const y = Promise.all([gor(), import('./kisi-panel.js').catch(e => { console.warn('kişi paneli: ' + e.message); })]).then(([m, k]) => { if (!acik(ad)) return; try { X = (k?.[f] || m[f])(C, P[ad], o); } catch (e) { if (!k) throw e; console.error('kişi paneli', e); X = m[f](C, P[ad], o); } }).catch(e => { console.error('görünüş paneli', e); if (ad === 'olustur') { KAR.basla(); C.open('menu'); } else { C.toast('Dükkân şu an kapalı', 2.6); C.play(); } }); return y; }, kapat() { const x = X; X = null; x?.kapat(); }, esc() { if (X?.esc) X.esc(); else if (ad !== 'olustur') C.play(); } });
   pan('olustur', 'olustur'); pan('berber', 'berber'); pan('giyim', 'giyim');
   KAR.kanca('kamera', (dt, p) => X && (p === 'olustur' || p === 'berber' || p === 'giyim') ? X.kamera(dt) : false);
   // ilk başlangıç: karakter bitmeden başka ekran kalmaz (arkadaş odası arkada bağlanır, harita değişimi serbest)

@@ -72,7 +72,7 @@ export class Yaya {
   }
   gorunsun(v) { if (this.isn === 2) this.isitBit(); const B = this.ben; if (!B || this.gv === v) return; this.gv = v; B.g.visible = v; B.gor?.(v); }
   async gorKoy(k) { // panel: görünüş değişti
-    await modul(); if (!M_.i) return; k = kodu(k); this.gk = k; await M_.i.yukle(k, this.sev()); if (this.gk !== k || !this.ben) return; if (this.ben instanceof YedekBeden) { this.ben.sil(); this.gv = null; this.kur(k); return; } const r = this.ben.set(k); if (r?.then) await r;
+    await modul(); if (!M_.i) return; k = kodu(k); { const y = this.gor?.(); if (y && y !== k && (M_.i.eskiKod?.(y) === k || M_.i.yeniKod?.(k) === y)) k = y; } /* yeni görünüş (K1) geçerliyse o */ this.gk = k; { const y = this.gor?.(), L = M_.i.LISTELER; if (y && y !== k && L?.kasKoy && M_.i.yeniKod?.(k) === L.kasKoy(y, [0, 0, 0, 0])) this.gk = k = y; } /* kaslı kod */ await M_.i.yukle(k, this.sev()); if (this.gk !== k || !this.ben) return; if (this.ben instanceof YedekBeden) { this.ben.sil(); this.gv = null; this.kur(k); return; } const r = this.ben.set(k); if (r?.then) await r;
   }
   // ---------- arayüz ----------
   arayuz() {
@@ -172,7 +172,7 @@ export class Yaya {
       const q = this.kutu(this.P), dx = p.x - q.x, dz = p.z - q.z, lx = dx * q.c - dz * q.s, lz = dx * q.s + dz * q.c; let w = I.Y[I.s], sn = I.s === I.Y.length - 1, d = hypot(w[0] - lx, w[1] - lz); if (!sn && d < .5) { I.s++; I.en = 1e9; w = I.Y[I.s]; sn = I.s === I.Y.length - 1; d = hypot(w[0] - lx, w[1] - lz); } I.top += h; if (d < I.en - .04) { I.en = d; I.te = 0; } else I.te += h;
       if (sn && (d < .16 || d < .45 && I.te > .15)) { this.otur(I.yan); return; } if (I.top > 3.4 || I.te > .7) { if (this.uzak() < 2.6 || I.top > 3.4) this.perdeBin(); else { this.is = null; this.toast('Arabaya giden yol kapalı'); } return; } // hiç takılmaz
       const a = w[0] - lx, b = w[1] - lz; aD = atan2(a * q.c + b * q.s, b * q.c - a * q.s); m = 1; hz = sn ? min(I.v, .5 + sqrt(max(0, d - .05)) * 3) : I.v;
-    } else { if (m) { const cs = cos(this.cy), sn = sin(this.cy); aD = atan2(this.mz * sn - this.mx * cs, this.mz * cs + this.mx * sn); } this.kosT = this.kos && m > .5 && sp > 2.6 ? this.kosT + h : max(0, this.kosT - h * 4); hz = m * (this.kos && !this.nis ? lerp(KOS, DEPAR, smooth(1.2, 2.6, this.kosT)) : YUR) * (this.hizK || 1); }
+    } else { if (m) { const cs = cos(this.cy), sn = sin(this.cy); aD = atan2(this.mz * sn - this.mx * cs, this.mz * cs + this.mx * sn); } this.kosT = this.kos && m > .5 && sp > 2.6 ? this.kosT + h : max(0, this.kosT - h * 4); hz = m * (this.kos && !this.nis ? lerp(KOS, DEPAR, smooth(1.2, 2.6, this.kosT * (this.sprD || 1))) : YUR) * (this.hizK || 1) * (this.kos && !this.nis ? this.sprK || 1 : 1); }
     if (this.ds > 0) { this.ds -= h; hz = m = 0; this.zip = 0; } if (this.st > .25) hz *= .25; if (this.zh > 0 && sp < 1) hz = 0; hz *= 1 - clamp(this.eg || 0, -.08, .7) * .5; // yokuşta ağırlaşır
     // dönüş: gövde nereye bakıyorsa oraya gidilir, yana kayılmaz (donus): sert dönüşte fren, bir ayak üstünde dönüş, yeniden hızlanma
     let d = m > .05 ? wrapA((fp ? this.nis ? this.nisA : this.cy : aD) - this.yon) : 0; hz = this.donus(h, d, sp, m, hz, fp, aD);

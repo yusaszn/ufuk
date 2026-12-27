@@ -149,7 +149,7 @@ function onluk(B, don) {
   Y.ag((u, v) => { const t = u * TAU, q = v * (R.length - 1), i = min(R.length - 2, floor(q)), f = q - i, X = cr(i, 0, f), y = cr(i, 1, f), z1 = cr(i, 2, f), z0 = cr(i, 3, f), kv = sm(.35, 1, v), kr = 1 + kv * (.035 * sin(t * 7 + 1) + .02 * sin(t * 13)), z = (z1 + z0) / 2 + cos(t) * (z1 - z0) / 2 * kr, m = min(1, max(0, -cos(t))) * kv; return [sin(t) * X * kr, lerp(y, max(y, n.y - .58), m) - .02 * sin(t * 2) ** 2 * (v > .2 && v < .5 ? 1 : 0), z]; }, 48, 30, (u, v) => v < .05 ? [.72, .72, .7] : kat([.02, .031, .064], .86 + .3 * sin(u * TAU * 7 + 1) ** 2));
   uOy.value = n.y - .02; const g = Y.geo(); const m = new THREE.Mesh(g, MZ.onluk); m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; return m;
 }
-let ONB = null;
+let ONB = null; export { kabuk, Yap, bitir, MZ }; export const HUC = { BEYAZ, LAMBRI, AHSAP, DAMA, MERMER, KASA, AYNA, BELGE, ACIK, DERI, HALI, KUMAS }; // js/dovmeci-ciz.js
 // ---------- dükkândaki oyuncu: gorunus.js figürü (Beden) yükler, burası oturtur ve kamerayı kurar ----------
 export class Ic {
   static hazir(id) { const s = S_.get(id); return !!s; }
