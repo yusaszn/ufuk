@@ -4,7 +4,7 @@ import { getModel, carMaterials } from './car.js';
 import { carVsCar } from './physics.js';
 import { CITY } from './world.js';
 import { clamp, damp, wrapA, nearest } from './util.js';
-const TY = { sedan: { m: 1400, L: 4.6, W: 1.82, comY: .5, H: 1.44 }, van: { m: 1900, L: 4.9, W: 1.88, comY: .62, H: 2.08 } }, COL = [0xe9eaec, 0x1c1e22, 0x9aa1a8, 0x7c1d22, 0x1d3a63, 0x4b5a4c, 0xc9b694, 0x2f6f86], DR = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+const TY = { sedan: { m: 1400, L: 4.6, W: 1.82, comY: .5, H: 1.44 }, van: { m: 1900, L: 4.9, W: 1.88, comY: .62, H: 2.08 } }, COL = [0xe9eaec, 0x1c1e22, 0x9aa1a8, 0x7c1d22, 0x1d3a63, 0x4b5a4c, 0xc9b694, 0x2f6f86, 0xeeeff0, 0xb8302a, 0x2456a0, 0x5b93bd, 0x1f5c45, 0xd2a326, 0xc05a1f], DR = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 export class Traffic {
   constructor(W, scene, city, n) {
     this.W = W; this.city = city; this.L = []; this.max = n; this.t = 0; this.im = {}; const cap = 30; this.M = new THREE.Matrix4(); this.M2 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.q2 = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.o = new THREE.Vector3(1, 1, 1); this.up = new THREE.Vector3(0, 1, 0);

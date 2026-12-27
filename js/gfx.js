@@ -17,12 +17,13 @@ vec3 up=(viewMatrix*vec4(0.,1.,0.,0.)).xyz,r0=normalize(cross(d,up)),u0=cross(r0
 float cr=cos(ro),sr=sin(ro);vec3 u=u0*cr+r0*sr,r=r0*cr-u0*sr;float X=dot(p,r),ax=abs(X),x=X/z,y=dot(p,u)/z,w=(abs(pk)-.05)/.9,near=smoothstep(.72,.86,z);
 float q=-y,on=smoothstep(-.005,.005,q),k=max(q,0.);
 float edge=smoothstep(0.,.25+.27*z,.9+.45*z-ax)*near,flat_=min(z/9.,1.);
-float line=exp(-k/.03),bar=smoothstep(.118,.126,-y)*smoothstep(.17,.162,-y)+.7*smoothstep(.29,.305,-y)*smoothstep(.385,.37,-y);
+float line=exp(-k/.03),bar=.8*smoothstep(.095,.135,-y)*smoothstep(.2,.15,-y)+.5*smoothstep(.24,.32,-y)*smoothstep(.45,.35,-y);
 float hi=(1.-on)*(.09*exp(min(q,0.)/.045)+.035*smoothstep(-.26,0.,q)),h2=(y-.03)/.09;
 float full=step(pk,0.)*1.3*near*exp(-x*x/.05-h2*h2);
 float fogl=smoothstep(0.,.15+.15*z,1.1+.8*z-ax)*near*smoothstep(-.035,-.06,y)*smoothstep(16.,6.,z)*.55*min(z/5.,1.);
 return z/sqrt(z*z+49.)*mix(edge*(on*(line+(.3*exp(-k/.6)+.34*bar)*flat_)+hi)+full,fogl,w);}
 void getSpotLightInfo(`).replace('float spotAttenuation = getSpotAttenuation( spotLight.coneCos, spotLight.penumbraCos, angleCos );', 'float spotAttenuation = ledBeam( -lVector, -spotLight.direction, spotLight.coneCos * 3.20571, spotLight.penumbraCos );');
+{ const a = 'getSpotLightInfo( spotLight, geometryPosition, directLight );'; if (C.lights_fragment_begin.includes(a)) C.lights_fragment_begin = C.lights_fragment_begin.replace(a, a + 'directLight.color/=1.+.03*directLight.color.g*max(dot(geometryNormal,directLight.direction),0.);'); }
 C.fog_pars_vertex = `#ifdef USE_FOG\nvarying vec3 vFogV;\n#endif`;
 C.fog_vertex = `#ifdef USE_FOG\nvFogV=mvPosition.xyz;\n#endif`;
 C.fog_pars_fragment = `#ifdef USE_FOG\nvarying vec3 vFogV;uniform vec3 fogColor;uniform float fogDensity;
@@ -30,7 +31,7 @@ C.fog_pars_fragment = `#ifdef USE_FOG\nvarying vec3 vFogV;uniform vec3 fogColor;
 uniform vec3 uFogSun;uniform vec3 uSunDir;
 #endif
 vec3 applyFog(vec3 c){float fd=length(vFogV);vec3 fw=(vec4(vFogV,0.)*viewMatrix).xyz/max(fd,.01);float k=fw.y*fd*.0032;float hf=exp(-max(cameraPosition.y,0.)*.0032)*(abs(k)>.001?(1.-exp(-k))/k:1.);
-vec3 f3=1.-exp(-pow(fogDensity*fd*min(hf,1.6),1.3)*vec3(.84,1.,1.24));vec3 fc=mix(fogColor,uFogSun,pow(max(dot(fw,uSunDir),0.),5.)*.7);return mix(c,fc,clamp(f3,0.,1.));}\n#endif`;
+vec3 f3=1.-exp(-pow(fogDensity*(fd<1400.?fd:1400.+(fd-1400.)*mix(.3,1.,smoothstep(.0005,.001,fogDensity)))*min(hf,1.6),1.3)*vec3(.84,1.,1.24));vec3 fc=mix(fogColor,uFogSun,pow(max(dot(fw,uSunDir),0.),5.)*.7);return mix(c,fc,clamp(f3,0.,1.));}\n#endif`;
 C.fog_fragment = `#ifdef USE_FOG\ngl_FragColor.rgb=applyFog(gl_FragColor.rgb);\n#endif`;
 
 let pid = 0;

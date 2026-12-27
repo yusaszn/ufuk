@@ -351,7 +351,10 @@ export class Izmit {
     for (const o of this.rfA?.get(id) || []) { D.trees.push(o); if (o.k !== 4) this.addCyl(o.x, o.z, .16, o.y - 1, o.y + 4, { tree: 1 }); }
     this.carp(tx, tz); return D;
   }
-  inBld(x, z, tx, tz) { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const L = this.bt[(tz + b) * this.TX + tx + a]; if (L) for (const i of L) { const B = this.B[i]; if (!B.gone && Math.abs(B.x - x) < 90 && Math.abs(B.z - z) < 90 && inPoly(this.d.blds[i].p, x, z)) return true; } } return false; }
+  inBld(x, z) { const G = this.bG ||= new Map(), a = Math.floor((x - this.x0) / 16), b = Math.floor((z - this.z0) / 16), k = a * 8192 + b; let L = G.get(k); if (L === undefined) { if (G.size > 40000) G.clear(); G.set(k, L = this.binaGoz(a, b)); } if (L) for (const i of L) { const B = this.B[i]; if (!B.gone && Math.abs(B.x - x) < 90 && Math.abs(B.z - z) < 90 && inPoly(this.d.blds[i].p, x, z)) return true; } return false; }
+  binaGoz(a, b) { // göze değen binalar (sınır kutusuyla); yoksa 0
+    const x0 = this.x0 + a * 16, z0 = this.z0 + b * 16, tx = Math.floor(a / 16), tz = Math.floor(b / 16), R = [], K = this.bK ||= new Float32Array(this.B.length * 4).fill(NaN); for (let v = Math.max(0, tz - 1); v <= tz + 1 && v < this.TZ; v++) for (let u = Math.max(0, tx - 1); u <= tx + 1 && u < this.TX; u++) { const L = this.bt[v * this.TX + u]; if (L) for (const i of L) { const B = this.B[i], o = i * 4; if (Math.abs(B.x - x0 - 8) > 99 || Math.abs(B.z - z0 - 8) > 99) continue; if (K[o] !== K[o]) { const p = this.d.blds[i].p; let c = 1e9, d = 1e9, e = -1e9, f = -1e9; for (let j = 0; j < p.length; j += 2) { c = Math.min(c, p[j]); e = Math.max(e, p[j]); d = Math.min(d, p[j + 1]); f = Math.max(f, p[j + 1]); } K[o] = c - .1; K[o + 1] = d - .1; K[o + 2] = e + .1; K[o + 3] = f + .1; } if (K[o] < x0 + 16 && K[o + 2] > x0 && K[o + 1] < z0 + 16 && K[o + 3] > z0) R.push(i); } } return R.length ? R : 0;
+  }
   th(T, x, z) { const u = clamp((x - this.x0 - T.tx * TS) * .25, 0, 63.999), v = clamp((z - this.z0 - T.tz * TS) * .25, 0, 63.999), i = u | 0, j = v | 0, f = u - i, q = v - j, k = j * N1 + i, H = T.h; return f + q < 1 ? H[k] + (H[k + 1] - H[k]) * f + (H[k + N1] - H[k]) * q : H[k + N1 + 1] - (H[k + N1 + 1] - H[k + N1]) * (1 - f) - (H[k + N1 + 1] - H[k + 1]) * (1 - q); }
   // ---------- yol ağı ----------
   mkGraph() {

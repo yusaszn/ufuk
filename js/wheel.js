@@ -121,13 +121,17 @@ export function buildWheel(B, lod) {
 export function wheelMaterial(m) {
   const f = m.onBeforeCompile, k = m.customProgramCacheKey?.bind(m), put = (sh, w, t, c) => { if (sh[w].includes(t)) sh[w] = sh[w].replace(t, t + '\n' + c); };
   m.onBeforeCompile = (sh, R) => {
-    put(sh, 'vertexShader', '#include <common>', 'varying vec2 vWm;vec2 wCs;'); put(sh, 'vertexShader', '#include <beginnormal_vertex>', `vWm=vec2(uv.x>1.5?uv.x-2.:uv.x,uv.y);wCs=vec2(1.,0.);
+    put(sh, 'vertexShader', '#include <common>', 'varying vec4 vWm;vec2 wCs;'); put(sh, 'vertexShader', '#include <beginnormal_vertex>', `vWm=vec4(uv.x>1.5?uv.x-2.:uv.x,uv.y,0.,position.x);wCs=vec2(1.,0.);{vec3 wP=vec3(0.,position.yz);
+#ifdef USE_INSTANCING
+wP=mat3(instanceMatrix)*wP;
+#endif
+vWm.z=(mat3(modelMatrix)*wP).y;}
 if(uv.x>1.5){mat3 wM=mat3(modelMatrix);
 #ifdef USE_INSTANCING
 wM=wM*mat3(instanceMatrix);
 #endif
 vec3 wU=vec3(0.,1.,0.)*wM;wCs=normalize(wU.yz+vec2(1e-5,0.));objectNormal.yz=vec2(objectNormal.y*wCs.x-objectNormal.z*wCs.y,objectNormal.y*wCs.y+objectNormal.z*wCs.x);}`);
     put(sh, 'vertexShader', '#include <begin_vertex>', 'transformed.yz=vec2(transformed.y*wCs.x-transformed.z*wCs.y,transformed.y*wCs.y+transformed.z*wCs.x);');
-    put(sh, 'fragmentShader', '#include <common>', 'varying vec2 vWm;'); put(sh, 'fragmentShader', '#include <roughnessmap_fragment>', 'roughnessFactor=vWm.y;'); put(sh, 'fragmentShader', '#include <metalnessmap_fragment>', 'metalnessFactor=vWm.x;'); f?.call(m, sh, R);
+    put(sh, 'fragmentShader', '#include <common>', 'varying vec4 vWm;'); put(sh, 'fragmentShader', '#include <roughnessmap_fragment>', 'roughnessFactor=vWm.y;'); put(sh, 'fragmentShader', '#include <metalnessmap_fragment>', 'metalnessFactor=vWm.x;'); put(sh, 'fragmentShader', '#include <aomap_fragment>', '{float wA=mix(1.,.38,smoothstep(.02,.26,vWm.z))*mix(.4,1.,smoothstep(-.02,.09,vWm.w));reflectedLight.indirectDiffuse*=wA;reflectedLight.indirectSpecular*=mix(1.,wA,.8);reflectedLight.directDiffuse*=mix(1.,wA,.35);}'); /* çamurluk içi ve jant arkası göğü görmez */ f?.call(m, sh, R);
   }; m.customProgramCacheKey = () => (k ? k() : '') + '|teker'; return m;
 }

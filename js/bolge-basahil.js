@@ -87,7 +87,7 @@ export default K => {
   { const p = parca('BS dalgakıran', [[-490, 3236], [-460, 3290], [-445, 3385]]); p.R = mob ? 340 : 520; for (const a of ADA) { const E = egri(a), L = E[E.length - 1].s; for (let s = 0; s < L; s += 40) p.F[1].push(taslar(E, s, Math.min(L, s + 40), () => 0, 1)); } }
 
   // kumsal: E eğrisi, s0..s1, kara derinliği
-  const kumsal = (E, s0, s1, der, F) => {
+  const kumsal = (E, s0, s1, der, F) => { { const a = [], b = []; for (let s = s0 - 1; s <= s1 + 1; s += 4) { const p = ari(E, s), v = der + .6; a.push(p.x + p.dz * 7, p.z - p.dx * 7); b.unshift(p.x - p.dz * v, p.z + p.dx * v); } (W._kum ??= []).push([...a, ...b]); } // çim kumda bitmez (doga-cim.js)
     const ic = (s, u) => { const p = ari(E, s); return [p.x - p.dz * u, p.z + p.dx * u, Ld(p.dz, -p.dx)]; }, U = [-7]; for (let u = -4.5; u <= der; u += 2.1) U.push(u);
     F[0].push(() => { const a = []; for (let s = s0; s <= s1; s += 2.2) { const p = ari(E, s); a.push(p.x, p.z); } const e = egri(a); serit(e, 0, e.length - 1, U, (i, j) => j < 3 ? 0xc9b483 : KUM[0], .08, .017); });
     const yer = (s, u, p) => { const q = ic(s, u); return dolu(q[0], q[1], p) ? null : q; };
@@ -167,7 +167,7 @@ export default K => {
   ekle('BS martılar', -2200, 3820, 0, 1900, l => { MS.l = l; K.sifir(l.x, l.z); for (let i = 0; i < (mob ? 6 : 10); i++) { const a = i * 2.4, r = 8 + HS(i, 1) * 16; ile(sin(a) * r, cos(a) * r, a + PI / 2, HS(i, 2) * 9, () => { boru([0, 0, -.28], [0, .03, .22], .05, .09, 0xf4f4f2, 5); uc([-.06, 0, -.28], [.06, 0, -.28], [0, 0, -.46], 0xf4f4f2); uc([-.03, .03, .22], [.03, .03, .22], [0, .01, .36], 0xe0a526); for (const s of [-1, 1]) { dort([s * .06, .04, .14], [s * .06, .04, -.12], [s * .42, .2, -.06], [s * .42, .2, .16], 0xdfe4e6); uc([s * .42, .2, .16], [s * .42, .2, -.06], [s * .86, .1, -.14], 0x8d979c); } }); } });
   ekle('BS yelkenli', -1500, 3600, 0, 1500, l => { YL.l = l; K.sifir(l.x, l.z); yelkenli(l.x, l.z, 0, 0xf4f1ea, 0xd8433f, 9); });
   const tasi = (o, x, y, z, r) => { const l = o.l, m = l?.m; if (!m) return; l.x = x; l.z = z; m.position.set(x, y, z); m.rotation.y = r; m.updateMatrix(); m.updateMatrixWorld(true); };
-  const kare = (p, dt = 0) => { if (p.x < -4300 || p.x > 0 || p.z < 2900 || p.z > 4800) return; if (dt) K.hazirla(p); za += dt; let b = K1[0], d = 1e9; for (const q of KS) { const u = hyp(q.x - p.x, q.z - p.z); if (u < d) { d = u; b = q; } } const X = b.x + b.dz * 22, Z = b.z - b.dx * 22, k = hyp(X - mx, Z - mz) > 400 ? 1 : Math.min(1, dt * .12); mx += (X - mx) * k; mz += (Z - mz) * k; tasi(MS, mx, 13 + sin(za * .3) * 2, mz, za * .32);
+  const kare = (p, dt = 0) => { if (p.x < -4300 || p.x > 0 || p.z < 2900 || p.z > 4800) return; if (dt) K.hazirla(p); za += dt; let b = K1[0], d = 1e9; for (const q of KS) { const u = hyp(q.x - p.x, q.z - p.z); if (u < d) { d = u; b = q; } } const X = b.x + b.dz * 22, Z = b.z - b.dx * 22, k = hyp(X - mx, Z - mz) > 400 ? 1 : Math.min(1, dt * .12); mx += (X - mx) * k; mz += (Z - mz) * k; if (W.martiVar) { if (MS.l?.m) MS.l.m.visible = false; } else tasi(MS, mx, 13 + sin(za * .3) * 2, mz, za * .32);
     const u = za * 2.1 % 3000, f = u < 1500 ? u : 3000 - u; tasi(YL, -2300 + f, sin(za * .9) * .05, YOLU(f), u < 1500 ? PI / 2 : -PI / 2); }, YOLU = f => 3640 + sin(f * .004) * 60 - Math.max(0, f - 850) * .32;
   return { PR, AG, park, kare, LOT, EN, KAM };
 };

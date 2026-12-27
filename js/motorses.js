@@ -52,7 +52,7 @@ const MO = {
   kare(snd, o) {
     { const n = performance.now(); S.ft = clamp((n - (S.pn || n)) / 1000, 0, .1); S.pn = n; }
     if (C) { const id = C.SV.car; if (S.id !== id) { const r = oku(C.SV.ses?.[id]), k = r ? (r.e | 0) * 1000 + (r.m | 0) * 100 + (r.f | 0) * 10 + (r.k | 0) : 0; if (k !== S.key) { S.key = k; koy(gecerli(r)); } } }
-    const c = snd.c; if (!c) return null; const t = c.currentTime, dt = clamp(t - S.lt, 0, .1); S.lt = t; let r = null; if (S.on) r = deneme(snd, o, t); if (r) o = r; if (snd.e && snd.e.sk !== secim() && !snd.job && !snd.nw) snd.mount(snd.e.k); // takılı ses seçimle aynı değilse yeniden kur
+    if (C && !o.mute) buhar(o, S.ft, snd.trk); const c = snd.c; if (!c) return null; const t = c.currentTime, dt = clamp(t - S.lt, 0, .1); S.lt = t; let r = null; if (S.on) r = deneme(snd, o, t); if (r) o = r; if (snd.e && snd.e.sk !== secim() && !snd.job && !snd.nw) snd.mount(snd.e.k); // takılı ses seçimle aynı değilse yeniden kur
     const e = snd.e, X = EG[S.v.e]; if (!e || !X || !e.cik) return r;
     const L = clamp(o.load || 0, 0, 1), red = o.red || snd.red || e.E.red, u = clamp((o.rpm - e.E.R[0]) / (red - e.E.R[0]), 0, 1), ses = !o.mute;
     const du = e.duz * (X.ri + (1 - X.ri) * smooth(0, .4, Math.max(L, u))); git(e.cik.gain, du, t, .06); if (e.am) git(e.am.gain, du * X.am * (X.ay + (1 - X.ay) * (1 - smooth(.02, .45, u))) * (1 - .35 * L), t, .08); if (e.hs) git(e.hs.gain, ses ? X.hs * L * smooth(.45, .95, u) : 0, t, .05);
@@ -83,6 +83,12 @@ function boru(snd, k) {
 // ---------- alev ----------
 const BORU = { amb: [[-.62, .3, -2.9]], tof: [[.44, .3]], gt: [[.16, .384], [.28, .384]], mus: [[.5, .334], [.585, .334]], yil: [[.555, .365], [.675, .365]], rally: [[.225, .335]], sup: [[-.48, .293]], suv: [[-.62, .535]], ran: [[-.78, .4, -2.42]], kale: [[.95, .386, -.6, 1], [.95, .386, -.715, 1]], tir: [[-1.2, .45, -1.1, 1]], itf: [[-1.2, .4, -1.12, 1]] }, CIFT = { gt: 1, mus: 1, yil: 1, kale: 1 }; // [x, y, z, yana mı]
 Object.assign(BORU, { tak: [[-.47, .262]], pol: [[-.47, .262]] }); dagit(BORU, a => a.egzoz?.ates || (a.egzoz?.uc ? [a.egzoz.uc.slice(0, 2)] : [])); dagit(CIFT, a => a.egzoz?.cift || null); // arabalar.js
+// rölantide ince buhar, gaza yüklenince kısa duman; hızlanınca seçilmez
+function buhar(o, dt, trk) {
+  const F = C.fx, P = C.P; if (!F?.add || !P || P.speed > 24 || !dt) return; const L = clamp(o.load || 0, 0, 1), y = Math.max(0, L - (S.bl || 0)); S.bl = (S.bl || 0) + (L - (S.bl || 0)) * Math.min(1, dt * 1.6); if (Math.random() > dt * (5 + 34 * y) * (F.N > 500 ? 1 : .55)) return;
+  const s = P.s, id = C.SV.car, E = C.view()?.g?.userData.egzoz, T = E || BORU[id] || [[-s.W * .3, s.clr + .14]], [x0, y0, z0 = -s.L / 2 - .05, yn] = T[Math.random() * T.length | 0], x = x0 * (CIFT[id] && !E && Math.random() < .5 ? -1 : 1), h = y0 - s.comY, { lf, fw, up, vel: v } = P, vp = C.view()?.g?.position || P.pos, yan = !E && yn ? Math.sign(x) : 0, kr = trk || id === 'tof' ? .42 : .92, k = 1.1 + 1.8 * L, R = () => (Math.random() - .5) * .35;
+  F.add(vp.x + lf.x * x + up.x * h + fw.x * z0, vp.y + lf.y * x + up.y * h + fw.y * z0, vp.z + lf.z * x + up.z * h + fw.z * z0, v.x * .5 + (lf.x * yan - (yan ? 0 : fw.x)) * k + R(), .12 + Math.random() * .2, v.z * .5 + (lf.z * yan - (yan ? 0 : fw.z)) * k + R(), .7 + Math.random() * .7, .1, .55 + .5 * y, kr, kr, kr * 1.03, (.05 + .16 * y) * (1 + .7 * (F.wet || 0)), -.25, 1.6);
+}
 function alev(dt, u) {
   S.al -= dt; if (!C?.fx || (S.alT -= dt) > 0) return; S.alT = .035 + Math.random() * .075; const P = C.P, s = P.s, id = C.SV.car, E = C.view()?.g?.userData.egzoz /* seçilen egzoz ucu (parca.js) */, L = E || BORU[id] || [[-s.W * .3, s.clr + .14]], { lf, fw, up, vel: v } = P, b = .7 + .5 * u, vp = C.view()?.g?.position || P.pos, p = { x: vp.x - v.x * S.ft, y: vp.y - v.y * S.ft, z: vp.z - v.z * S.ft }; // parçacık bu karede arabayla ilerleyecek
   for (const [x0, y0, z0 = -s.L / 2 - .05, yn] of L) for (const q of CIFT[id] && !E ? [1, -1] : [1]) { const yan = !E && yn; if (Math.random() < .3) continue; const x = x0 * q, y = y0 - s.comY, d = yan ? Math.sign(x) : 0, X = lf.x * d - (yan ? 0 : fw.x), Y = lf.y * d - (yan ? 0 : fw.y), Z = lf.z * d - (yan ? 0 : fw.z);

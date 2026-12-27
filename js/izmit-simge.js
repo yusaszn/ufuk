@@ -1,5 +1,5 @@
 // İzmit ve Başiskele'nin simge yapıları: saat kulesi, tarihî camiler, stadyum, SEKA, baraj, gar, hastane, AVM'ler
-import { THREE, std, rep } from './gfx.js';
+import { THREE, std, rep } from './gfx.js'; import { HIZ } from './telefon-hiz.js';
 import { META } from './kocaeli-veri.js';
 import s_ozel from './bolge-ozel.js'; import s_belsa from './sehir-belsa.js';
 import s_resmi from './sehir-resmi.js';
@@ -140,11 +140,20 @@ export async function kurSimge(W, scene, Q, ara = async () => { }) {
   const B = W.B, bl = W.d.blds, yok = W.simgeYok = new Set(bl.flatMap((b, i) => b.gizli ? [i] : [])), L = [], mob = !!Q.mobile;
   const mal = std({ roughness: .85, metalness: 0, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, sh => {
     rep(sh, 'vertexShader', '#include <common>', '#include <common>\nattribute vec4 aR;varying vec4 vR;varying vec3 vP,vNn;'); rep(sh, 'vertexShader', '#include <begin_vertex>', '#include <begin_vertex>\nvR=vec4(aR.rgb*aR.rgb,aR.a);vP=position;vNn=normal;');
-    rep(sh, 'fragmentShader', '#include <common>', '#include <common>\nuniform float uNight;varying vec4 vR;varying vec3 vP,vNn;float hs(vec2 p){return fract(sin(dot(mod(p,289.),vec2(12.9,78.2)))*43758.5);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}');
+    // odaSm: duvar yüzünde 3.4 x 3.05 m gözler, 4.6 m derin oda; ışın kutuyla kesişir. rgb gündüz, a gece aydınlığı; tn oda tonu
+    const ODASM = `uniform vec3 uHor;vec3 tnS;float okS;vec4 odaSm(vec3 nw,vec3 d,float fw){vec2 nl=normalize(vNn.xz+1e-5),nW=normalize(nw.xz+1e-5);float te=dot(d.xz,nW)>0.?-1.:1.;nl*=te;nW*=te;vec3 r=vec3(dot(d.xz,vec2(nW.y,-nW.x))/1.7,d.y/1.525,max(.03,-dot(d.xz,nW))/2.3);
+vec2 q=vec2(dot(vP.xz,vec2(nl.y,-nl.x))/3.4,vP.y/3.05),oi=floor(q),f=(q-oi)*2.-1.;float h=hs(oi+3.),h2=hs(oi.yx+17.),kh=hs(vec2(oi.y,floor(oi.x/4.)));vec3 a=vec3((vec2(1.)-f*sign(r.xy))/max(abs(r.xy),vec2(1e-4)),2./r.z);float t=min(min(a.x,a.y),a.z);vec3 p=vec3(f,0.)+r*t;float z=p.z*.5,e=fw*(1.+z*2.)*.6+.012,ls=0.;
+vec3 dv=mix(vec3(.60,.58,.53),mix(vec3(.46,.52,.56),vec3(.60,.50,.38),step(.5,h2)),h),c;
+if(t==a.z){c=dv;float x0=h*1.1-.9,k=smoothstep(-e,e,p.x-x0)*smoothstep(-e,e,x0+.5+h2*.4-p.x);c=mix(c,h2<.5?vec3(.20,.13,.08):vec3(.30,.31,.32),k*smoothstep(e,-e,p.y-(h2<.5?.38:.05)));float w=smoothstep(-e,e,.24-abs(p.x-x0-1.05))*smoothstep(-e,e,.2-abs(p.y-.2));c=mix(c,mix(vec3(.16,.25,.32),vec3(.52,.40,.22),h),w*.8);}
+else if(t==a.y){if(r.y>0.){c=vec3(.62);vec2 g=abs(vec2(abs(p.x)-.48,fract(z*2.)-.5));ls=smoothstep(e,-e,g.x-.2)*smoothstep(e,-e,g.y-.13);}else c=mix(vec3(.30,.22,.15),vec3(.30,.31,.32),step(.45,h2))*(1.-.35*smoothstep(.2,.9,z));}
+else c=dv*.82;
+float bl=step(.62,h2)*(.25+.65*hs(oi+31.)),sr=f.y>1.-2.*bl?1.:0.;float st=sin(f.y*52.);sr*=mix(.75,smoothstep(-.7,-.3,st),smoothstep(.05,.02,fw));c*=mix(1.,.42,smoothstep(0.,1.,z));
+c=mix(c,vec3(.44,.44,.42),sr);tnS=mix(vec3(1.),(h2<.5?vec3(1.05,.82,.56):vec3(.92,.98,1.04)),.8);return vec4(c,mix(ls*2.4+.55,.62,sr)*(kh<.34?0.:.28+.9*h*h));}`;
+    rep(sh, 'fragmentShader', '#include <common>', '#include <common>\nuniform float uNight;varying vec4 vR;varying vec3 vP,vNn;float hs(vec2 p){return fract(sin(dot(mod(p,289.),vec2(12.9,78.2)))*43758.5);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}\n' + ODASM);
     // yakında ince taş derzi, uzakta düz renk
-    rep(sh, 'fragmentShader', '#include <map_fragment>', 'float pr=max(vR.a*2.-1.,0.),lm=max(vR.r,max(vR.g,vR.b)),cm=step(.0001,pr)*step(lm,.06);diffuseColor.rgb=vR.rgb;if(vR.a>.004&&vR.a<.012){float kd=1.-smoothstep(.15,.6,fwidth(vP.x)+fwidth(vP.z));diffuseColor.rgb*=.78+.34*vn(vP.xz*.09)+(vn(vP.xz*1.1)-.5)*.5*kd+(vn(vP.xz*3.1)-.5)*.35*kd;}{vec2 q=vec2(abs(vNn.x)>abs(vNn.z)?vP.z:vP.x,vP.y)/vec2(.9,.42);q.x+=step(.5,fract(q.y*.5))*.5;vec2 fq=fwidth(q),j=smoothstep(vec2(.5)-fq*1.2-.03,vec2(.5),abs(fract(q)-.5));float k=max(j.x,j.y)*(1.-smoothstep(.12,.4,max(fq.x,fq.y)))*step(abs(vNn.y),.35)*step(.3,lm)*step(pr,.001);float h=fract(sin(dot(floor(q),vec2(12.9,78.2)))*43758.5);diffuseColor.rgb*=1.-k*.16-(h-.5)*.07*step(.3,lm)*(1.-smoothstep(.2,.7,max(fq.x,fq.y)));}');
+    rep(sh, 'fragmentShader', '#include <map_fragment>', 'float pr=max(vR.a*2.-1.,0.),lm=max(vR.r,max(vR.g,vR.b)),cm=step(.0001,pr)*(lm<.06||(lm>.1&&lm<.13&&vR.b>vR.r*3.)?1.:0.);diffuseColor.rgb=vR.rgb;if(vR.a>.004&&vR.a<.012){float kd=1.-smoothstep(.15,.6,fwidth(vP.x)+fwidth(vP.z));diffuseColor.rgb*=.78+.34*vn(vP.xz*.09)+(vn(vP.xz*1.1)-.5)*.5*kd+(vn(vP.xz*3.1)-.5)*.35*kd;}{vec2 q=vec2(abs(vNn.x)>abs(vNn.z)?vP.z:vP.x,vP.y)/vec2(.9,.42);q.x+=step(.5,fract(q.y*.5))*.5;vec2 fq=fwidth(q),j=smoothstep(vec2(.5)-fq*1.2-.03,vec2(.5),abs(fract(q)-.5));float k=max(j.x,j.y)*(1.-smoothstep(.12,.4,max(fq.x,fq.y)))*step(abs(vNn.y),.35)*step(.3,lm)*step(pr,.001);float h=fract(sin(dot(floor(q),vec2(12.9,78.2)))*43758.5);diffuseColor.rgb*=1.-k*.16-(h-.5)*.07*step(.3,lm)*(1.-smoothstep(.2,.7,max(fq.x,fq.y)));}');
     rep(sh, 'fragmentShader', '#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.86,.16,cm);');
-    rep(sh, 'fragmentShader', '#include <emissivemap_fragment>', '{float fl=vR.a<.5?vR.a*2.02:0.;vec3 lc=lm>.12?vR.rgb*2.2:vec3(1.,.72,.4)*.95;float yn=.42+.58*abs(dot(normalize(vNn),vec3(.56,-.3,.77)));vec3 oq=floor(vec3(vP.x+vP.z*.37,vP.y,vP.z-vP.x*.37)/vec3(2.6,3.05,2.6));float oda_=hs(oq.xz+oq.y*17.),od2=hs(oq.zx*3.+oq.y*5.+9.);lc*=mix(vec3(1.),(od2<.55?vec3(1.05,.82,.55):od2<.85?vec3(1.,.95,.84):vec3(.8,.93,1.08))*(.18+.95*oda_*oda_),cm);totalEmissiveRadiance+=uNight*(vR.rgb*vec3(1.,.74,.44)*fl*yn*.2+lc*pr*(1.+.7*cm));}');
+    rep(sh, 'fragmentShader', '#include <emissivemap_fragment>', '{float fl=vR.a<.5?vR.a*2.02:0.;vec3 lc=lm>.12?vR.rgb*2.2:vec3(1.,.72,.4)*.95;float yn=.42+.58*abs(dot(normalize(vNn),vec3(.56,-.3,.77)));vec3 oq=floor(vec3(vP.x+vP.z*.37,vP.y,vP.z-vP.x*.37)/vec3(2.6,3.05,2.6));float oda_=hs(oq.xz+oq.y*17.),od2=hs(oq.zx*3.+oq.y*5.+9.);lc*=mix(vec3(1.),(od2<.55?vec3(1.05,.82,.55):od2<.85?vec3(1.,.95,.84):vec3(.8,.93,1.08))*(.18+.95*oda_*oda_),cm);okS=0.;vec4 oS=vec4(0.);if(cm>.5&&abs(vNn.y)<.3){float fS=max(fwidth(vP.x)+fwidth(vP.z),fwidth(vP.y));okS=1.-smoothstep(.12,.5,fS);if(okS>0.){oS=odaSm((vec4(vNormal,0.)*viewMatrix).xyz,normalize((vec4(-vViewPosition,0.)*viewMatrix).xyz),fS);lc=mix(lc,oS.rgb*oS.a*tnS*1.75,okS);totalEmissiveRadiance+=oS.rgb*uHor*(.10*okS*(1.-uNight));}}totalEmissiveRadiance+=uNight*(vR.rgb*vec3(1.,.74,.44)*fl*yn*.2+lc*pr*(1.+.7*cm));}');
   }, 'izsimge');
   // iz: en yakın gerçek bina izi (r içinde alanı A'ya en yakın olan)
   const KG = new Map(); for (let i = 0; i < B.length; i++) { const k = Math.floor(B[i].x / 128) * 4096 + Math.floor(B[i].z / 128), l = KG.get(k); l ? l.push(i) : KG.set(k, [i]); }
@@ -189,7 +198,7 @@ export async function kurSimge(W, scene, Q, ara = async () => { }) {
   }
   let ax = 1e9, az = 1e9, say = 0;
   function update(p, dt) {
-    for (const u of UP) u(p, dt);
+    HIZ.dilim(UP, p, dt);
     if (dt && ++say < 8 && Math.abs(p.x - ax) + Math.abs(p.z - az) < 60) return; say = 0; ax = p.x; az = p.z; let yk = null, yd = 1e9; // karede en çok bir yapı kurulur: önce en yakındaki
     for (const l of L) { const d = Math.hypot(l.x - p.x, l.z - p.z); if (!l.m) { if (d < l.R) { if (!dt) yap(l); else if (d < yd) { yd = d; yk = l; } } } else if (d > l.R + 350) { scene.remove(l.m); l.m.geometry.dispose(); l.m = null; } if (l.m) { const u = d < 750 ? l.tam : l.ince; if (l.m.geometry.drawRange.count !== u) l.m.geometry.setDrawRange(0, u); l.m.castShadow = d < 300; } } if (yk) { yap(yk); say = 6; }
   }

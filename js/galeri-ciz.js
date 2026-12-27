@@ -3,6 +3,7 @@
 // Çizim: avlu 1, dış gövde 1, iç mekân 1, yazılar 1, cam 1, bayraklar 1, araba gölgeleri 1, gece yer ışığı 1; vitrin arabası başına 2 (gövde, geri kalanı); satıcı 1-4.
 import { THREE, U, canvas, tex, std, patch, rep } from './gfx.js';
 import * as CAR from './car.js';
+import { bitki } from './bitki.js';
 import { SPECS, Vehicle } from './physics.js';
 import { fiyat, tl } from './fiyat.js';
 import { bilgi } from './arabalar.js';
@@ -118,7 +119,9 @@ export function* galeriKur(yer, S, vitrin) {
   }
   { // kule levha, çit, saksılar
     const px = X(E - 1.1), pz = B - 1.2, y = zem(px, pz); Q.kut(px, y + 2.9, pz, .78, 2.95, .16, kat(ana, .8), 0, 'blru'); Q.kut(px, y + .12, pz, .95, .22, .32, [.5, .5, .5], BETON); T.dik([px - .76, pz + .175], [px + .76, pz + .175], y + 1.9, y + 5.8, [0, 1], 1, 1, [UV(YER.kule)[0], UV(YER.kule)[1], UV(YER.kule)[2], UV(YER.kule)[3]], BZ); T.dik([px - .76, pz - .175], [px + .76, pz - .175], y + 1.9, y + 5.8, [0, -1], 1, 1, UV(YER.kule), BZ);
-    for (let i = 0; i < 9; i++) { const z = lerp(-B + .7, B - 3, i / 8), x = X(E - .35); Q.kut(x, zem(x, z) + .42, z, .26, .45, (d.derin - 3.7) / 16 + .05, [.8, .85, .75], CIT, 'fblru'); } for (const x of [x0 + .8, hc - 2.6, hc + 2.6, x1 - .8]) { const y = zem(X(x), on + .4); Q.kut(X(x), y + .28, on + .35, .3, .3, .3, S.koyu ? [.05, .05, .055] : [.4, .39, .37], BETON); Q.kut(X(x), y + .82, on + .35, .3, .28, .3, [.85, .9, .8], CIT, 'fblru'); }
+    { // budanmış çit: kırık yüzlü, yuvarlak sırtlı; köşeli kutu değil
+      const hd = (d.derin - 3.7) / 16 + .05, za = -B + .7 - hd, zu = B - 3 + hd, n = max(6, round((zu - za) / .55)), KP = [[-.25, 0], [-.31, .3], [-.29, .62], [-.17, .86], [.03, .93], [.2, .84], [.3, .58], [.31, .28], [.25, 0]], hs = (i, j) => { const q = sin(i * 41.3 + j * 17.7) * 9731.7; return (q - floor(q) - .5) * .1; }, xo = X(E - .35), pn = (i, j) => { const z = lerp(za, zu, i / n), o = i && i < n ? 1 : 0; return [xo + KP[j][0] * (o ? 1 : .8) + (j && j < 8 ? hs(i, j) : 0), zem(xo, z) - .03 + KP[j][1] * (o ? 1 : .9) + (j && j < 8 ? hs(i, j + 20) : 0), z + (o ? hs(i, j + 50) : 0)]; };
+      for (let i = 0; i < n; i++) for (let j = 0; j < 8; j++) { const v = .86 + hs(i, j + 80) * 2.4; Q.yuz(pn(i, j), pn(i + 1, j), pn(i + 1, j + 1), pn(i, j + 1), CIT, [.8 * v, .86 * v, .74 * v]); } for (const i of [0, n]) for (let j = 0; j < 4; j++) { const P4 = [pn(i, j), pn(i, 8 - j), pn(i, 7 - j), pn(i, j + 1)]; Q.yuz(...(i ? P4 : [P4[1], P4[0], P4[3], P4[2]]), CIT, [.7, .75, .65]); } } for (const x of [x0 + .8, hc - 2.6, hc + 2.6, x1 - .8]) { const y = zem(X(x), on + .4); Q.kut(X(x), y + .28, on + .35, .3, .3, .3, S.koyu ? [.05, .05, .055] : [.4, .39, .37], BETON); Q.yat(X(x) - .24, X(x) + .24, on + .11, on + .59, y + .585, 1, 1, 0, [.05, .035, .025]); bitki((p, n, m) => { const nx = n[0] * Q.c + n[2] * Q.s, nz = -n[0] * Q.s + n[2] * Q.c, X_ = Q.x + p[0] * Q.c + p[2] * Q.s, Y = Q.y + p[1], Z = Q.z - p[0] * Q.s + p[2] * Q.c, f = Q.isik ? Q.isik(X_, Y, Z, nx, n[1], nz) : 1; Q.I.push(Q.P.length / 3); Q.P.push(X_, Y, Z); Q.N.push(nx, n[1], nz); Q.T.push(.5 / H, 1 - .5 / H); Q.C.push(m[0] * f, m[1] * f, m[2] * f); if (Q.K) Q.K.push(0, Q.faz || 0); }, X(x), y + .58, on + .35, { k: 1.5, t: x, n: 22, r: .2, seg: 3 }); }
   }
   yield;
   // fiyat levhaları

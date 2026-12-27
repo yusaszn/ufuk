@@ -83,7 +83,7 @@ export const GI = {
     for (const f of this.DYN) f(ekle); this.dn = n; this.B.geometry.instanceCount = n; this.B.visible = n > 0; if (n) { b.clearUpdateRanges(); b.addUpdateRange(0, n * N12); b.needsUpdate = true; }
   },
   // oyuncunun arabası: gölgesi lambadan uzağa düşer, farın yakın dağılımı ve stop ışığı (main.js her karede)
-  arac(P, far, fren, yuru) { const s = P.s, y = P.pos.y - s.comY; GU.uGiA.value.set(P.pos.x, y, P.pos.z, s.H || 1.4); GU.uGiB.value.set((s.W || 1.8) * .46, s.L * .47, yuru ? 0 : far * .5, far > .02 ? (fren ? .6 : .085) * Math.min(1, far * 1.5) : fren ? .16 : 0); GU.uGiC.value.set(Math.sin(P.yaw), Math.cos(P.yaw), .86, GU.uGiC.value.w); },
+  arac(P, far, fren, yuru) { const s = P.s, y = P.pos.y - s.comY; GU.uGiA.value.set(P.pos.x, y, P.pos.z, s.H || 1.4); GU.uGiB.value.set((s.W || 1.8) * .46, s.L * .47, yuru ? 0 : far * .5, far > .02 ? (fren ? .27 : .07) * Math.min(1, far * 1.5) : fren ? .16 : 0); GU.uGiC.value.set(Math.sin(P.yaw), Math.cos(P.yaw), .86, GU.uGiC.value.w); },
   // main.js her karede: araba, far gücü, trafik listesi, oyuncunun yeri, saat
   onKare(dt, P, hl, L, p, saat, scene, H, ben) {
     this.L = L; this.arac(P, hl, P.brkLight); { const I = this.ev, o = GU.uGiO.value; if (I && ben) o.set(ben.x, ben.y + 1, ben.z, (this.gece || 0) * ((I.isik < 0 ? I.S?.r?.lambaAcik : I.isik) ? .34 : .05)); else o.w = 0; } if (scene) this.golge(scene, dt, p, L, H, ben); const n = this.gece || 0, B = this.BR, pr = this.ic ? 1 : B?.ac ? B.ac * kis((66 - (B.uz ?? 999)) / 24, 0, 1) : 0; this.parlak += (pr - this.parlak) * (dt ? Math.min(1, dt * 3) : 1); // kendi ışığı bol yer (kapalı mekan, Barlar Sokağı): göz kısılır, gece açılması kalkar

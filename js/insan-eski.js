@@ -65,7 +65,9 @@ function agOku(h, U, uz, onceki) { // uz: 0 → A parçası (telefon ve uzak), 1
   });
 }
 // ana iş parçacığını tutmamak için: 6 ms dolunca sıradaki işe kadar soluk verir (işler tek sıradan geçer)
-let zinc = Promise.resolve(), dolu = 0; const sirada = f => zinc = zinc.catch(() => { }).then(async () => { if (performance.now() - dolu > 5) { await new Promise(r => setTimeout(r, 4)); dolu = performance.now(); } return f(); });
+// oyun açıkken karede bir öbek çalışır: çizim bittikten sonra 7 ms (panel açıkken 13 ms); iş üreteç döndürürse yield yerlerinde bölünür
+const soluk = () => new Promise(r => { if (!globalThis.__ufuk || document.hidden) return setTimeout(r, 4); let b = 0; const g = () => { if (!b) { b = 1; r(); } }; requestAnimationFrame(() => setTimeout(g, 0)); setTimeout(g, 150); }), pay = () => !globalThis.__ufuk ? 5 : __ufuk.KAR?.C?.mode?.() === 'play' ? 7 : 13;
+let zinc = Promise.resolve(), dolu = 0; const ara = async () => { if (performance.now() - dolu > pay()) { await soluk(); dolu = performance.now(); } }, sirada = f => zinc = zinc.catch(() => { }).then(async () => { await ara(); const r = f(); if (typeof r?.next !== 'function') return r; for (; ;) { const q = r.next(); if (q.done) return q.value; await ara(); } });
 // parça deposu: ad → { ag, d (512), n, D (1024), sakal }
 const DEPO = new Map(), BEK = new Map();
 const parca = ad => { let b = BEK.get(ad); if (!b) { b = (async () => { const m = (await Y[ad]()).default; if (m.yap) { DEPO.set(ad, m); return m; } const uz = ad.endsWith('b'), e = uz && await parca(ad.slice(0, -1)), o = uz ? {} : { ad }; const [g, d, n, s] = await Promise.all([m.g ? coz(m.g) : null, m.d ? resim(m.d) : null, m.n ? resim(m.n) : null, m.sakal ? resim(m.sakal) : null]); if (uz) { if (g) await sirada(() => agOku(e.h, g, 1, e.ag)); if (d) e.D = d; } else { if (g) { o.h = m.h; o.ag = await sirada(() => agOku(m.h, g, 0)); } o.d = d; o.n = n; o.sakal = s; DEPO.set(ad, o); } if (uz) DEPO.set(ad, e); return uz ? e : o; })(); b.catch(() => BEK.delete(ad)); BEK.set(ad, b); } return b; };

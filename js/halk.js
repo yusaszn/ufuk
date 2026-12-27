@@ -96,7 +96,7 @@ class Durus { constructor(b) { this.B = b; this.f = 0; this.h = [0, 0]; } poz(dt
 
 // görünüş havuzu (insan.js kodu: cins ten saç saçRengi giysi giysiRengi ayakkabı yüz); telefonda ilk beşi
 const KOD = ['011107010', '103207300', '023534100', '121123100', '031025220', '101414200', '002219100', '112521000', '010001120', '133006200', '002323300', '021515000', '122011300', '013108010'];
-const SOZ = { kork: ['Dikkat et!', 'Yavaş!', 'Aman!', 'Hop hop!'], carp: ['Yavaş ol!', 'İyiyim, iyiyim', 'Önüne bak!'], omuz: ['Pardon', 'Affedersin'], korna: ['Tamam, geçiyorum!', 'Ne kornası?', 'Of!'] };
+export const SOZ = { kork: ['Dikkat et!', 'Yavaş!', 'Aman!', 'Hop hop!'], carp: ['Yavaş ol!', 'İyiyim, iyiyim', 'Önüne bak!'], omuz: ['Pardon', 'Affedersin'], korna: ['Tamam, geçiyorum!', 'Ne kornası?', 'Of!'] };
 import { OLUM } from './olum.js'; import { ISL } from './islak.js';
 export class Halk {
   // o: { W, scene, cam, R, P, snd, props, traffic, race, ghosts, yaya: () => yürüyen, odak: () => bakılan, SV, save, mob, v: İzmit çizimi, saat(), oyunda() }
