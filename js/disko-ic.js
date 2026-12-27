@@ -4,7 +4,7 @@
    Tek parça salon ağı (köşede pişmiş ışık, js/disko-isik.js), pist ve ekran gölgelendiricisi, dönen ışıklar, lazer, ayna küre, ortak iskeletli kalabalık */
 import { THREE, canvas } from './gfx.js';
 import { planla, S } from './disko-plan.js';
-import { Beden, yukle } from './insan.js';
+import { Beden, yukle, isKod, sec as geceSec } from './gece-beden.js'; // dansçılar gece, görevliler iş kıyafetinde
 import { Hareket } from './hareket.js';
 import { DANS } from './dans.js';
 const { sin, cos, PI, abs, min, max, floor, ceil, exp, hypot, sqrt, round, atan2 } = Math, TAU = PI * 2, L = h => new THREE.Color(h), cl = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -92,10 +92,10 @@ class Kalabalik {
     // pist: ekrana ve birbirine dönük kümeler
     const n = mob ? 7 : 17; for (let i = 0, d = 0; L.length < n && d < 900; d++) { const x = -4.3 + r() * 8.6, z = -6.2 + r() * 8.2; if (abs(x) < .9 && z > .4 || L.some(q => hypot(q.x - x, q.z - z) < (mob ? 1.35 : 1.12))) continue; const c = i++ % 2, yn = r() < .62 ? PI + (r() - .5) * .9 : atan2(-x, -2 - z) + (r() - .5) * .6; L.push({ c, x, y: .02, z, a: yn, t: dl[c][floor(r() * D)], f: r() < .5 ? 0 : 2, pist: 1 }); }
     // sabitler: DJ, barmenler, vestiyer, VIP görevlisi
-    L.push({ c: 0, ...YER.dj, t: 'dj', kod: '031601010', gorevli: 1 }, { c: 1, ...YER.barmen[0], t: 'barmen', kod: '101001100', gorevli: 1 }); if (!mob) L.push({ c: 0, ...YER.barmen[1], t: 'barmen', kod: '011105110', gorevli: 1, f: 1 }, { c: 1, ...YER.vestiyer, t: 'salin', kod: '102201000', gorevli: 1 }, { c: 0, ...YER.koruma, t: 'koru', kod: '021300100', gorevli: 1 });
+    L.push({ c: 0, ...YER.dj, t: 'dj', kod: isKod('dj', 0, 1), gorevli: 1 }, { c: 1, ...YER.barmen[0], t: 'barmen', kod: isKod('garson', 1, 0), gorevli: 1 }); if (!mob) L.push({ c: 0, ...YER.barmen[1], t: 'barmen', kod: isKod('garson', 0, 1), gorevli: 1, f: 1 }, { c: 1, ...YER.vestiyer, t: 'salin', kod: isKod('vestiyer', 1, 2), gorevli: 1 }, { c: 0, ...YER.koruma, t: 'koru', kod: isKod('koruma', 0, 3), gorevli: 1 });
     // oturan ve ayakta içeceğiyle duranlar
     const ot = (k, h) => { const q = YER[k][h]; q.dolu = 1; L.push({ c: L.length % 2, x: q.x, y: q.y, z: q.z, a: q.a, t: 'otur' + (k === 'tabure' ? 't' : ''), otur: 1 }); }; for (const i of mob ? [2] : [1, 2, 5]) ot('tabure', i); for (const i of mob ? [6] : [0, 1, 7, 13, 16]) ot('koltuk', i); if (!mob) for (const i of [11, 12, 17]) ot('vip', i); for (const i of mob ? [] : [0, 1, 6, 10, 12, 13]) { const q = YER.ayak[i]; if (q) { q.dolu = 1; L.push({ c: L.length % 2, ...q, t: 'icki', f: i % 3 }); } }
-    let e = 0, k = 0; for (const p of L) { p.kod ||= p.c ? K_[k++ % K_.length] : (mob ? EM : E_)[e++ % (mob ? EM : E_).length]; p.x0 = p.bx = p.hx = p.x; p.z0 = p.bz = p.hz = p.z; p.ba = p.a; p.a0 = p.a; p.ox = p.oz = 0; p.b = .955 + r() * .09; p.ayna = r() < .5 && !p.gorevli; }
+    const giy = p => geceSec(r, { cins: p.c, otur: !!p.otur, son: L.filter(q => q !== p && q.kod?.[1] === 'g').sort((a, b) => hypot(a.x - p.x, a.z - p.z) - hypot(b.x - p.x, b.z - p.z)).slice(0, 12).map(q => q.kod) }); let e = 0, k = 0; for (const p of L) { p.kod ||= giy(p); p.x0 = p.bx = p.hx = p.x; p.z0 = p.bz = p.hz = p.z; p.ba = p.a; p.a0 = p.a; p.ox = p.oz = 0; p.b = .955 + r() * .09; p.ayna = r() < .5 && !p.gorevli; }
   }
   async kur(soluk) { // bedenler tek tek gelir; aynı işi yapanlar ortak iskeleti kullanır
     DANS.tak(Hareket); for (const p of this.L) { if (this.bitti) return; const sv = this.mob ? 2 : 2; await yukle(p.kod, sv); if (this.bitti) return; const b = p.b_ = new Beden(this.s, p.kod, sv); await b.soz; if (this.bitti) { b.sil(); return; } await soluk(); const an = p.c + p.t + (p.f || 0); const q = await this.surucu(p.c, p.t, p.f || 0, p.kod, sv, p.otur); p.q = p.q0 = q; if (p.pist) for (const t of ['halay', 'zeybek', 'alkis']) if (!this.SR.has(p.c + t + '0')) { await soluk(); await this.surucu(p.c, t, 0, p.kod, sv); } b.b[0].removeFromParent(); const g = b.g; g.bindMode = 'detached'; g.bindMatrixInverse.identity(); g.skeleton = q.B.g.skeleton; g.castShadow = false; g.frustumCulled = true; g.scale.set(p.ayna ? -p.b : p.b, p.b, p.b); this.yerles(p); g.visible = !!this.acik; await soluk(); }

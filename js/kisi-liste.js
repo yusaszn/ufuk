@@ -1,5 +1,5 @@
 // Kişi: görünüş kodu (K1...), alan tablosu, renkler ve parça listesi (tek yer). Numaralar kalıcıdır: yeni parça sona eklenir, yeni alan ALAN'ın sonuna eklenir; eski kodlar bozulmaz.
-import TEMEL, * as T from './kisi-liste-temel.js'; import UST from './kisi-liste-ust.js'; import ALT from './kisi-liste-alt.js'; import BAS from './kisi-liste-bas.js'; import YEDEK from './kisi-liste-yedek.js';
+import TEMEL, * as T from './kisi-liste-temel.js'; import UST from './kisi-liste-ust.js'; import ALT from './kisi-liste-alt.js'; import GECE from './kisi-liste-gece.js'; import BAS from './kisi-liste-bas.js'; import YEDEK from './kisi-liste-yedek.js';
 const K = 16; // kaydırıcı: -7..7 (0 = olağan; kodda 0, 1..15)
 // [ad, kaç değer, kaydırıcı mı, bağlı bölüm] — sıra = koddaki yer (en az değişenler sonda: boşken kod kısalır)
 export const ALAN = [
@@ -28,7 +28,7 @@ export const YUZ = T.YUZ || [['Olağan'], ['Yüz 1'], ['Yüz 2'], ['Yüz 3'], ['
 export const BOLUM = { sac: 'Saç', sakal: 'Sakal ve bıyık', kas: 'Kaş', ust: 'Üst', dis: 'Dış giyim', alt: 'Alt', ayak: 'Ayakkabı', corap: 'Çorap', kemer: 'Kemer', sapka: 'Şapka', gozluk: 'Gözlük', kupe: 'Küpe', kolye: 'Kolye', saat: 'Saat', bilek: 'Bileklik', yuzuk: 'Yüzük', eldiven: 'Eldiven', maske: 'Maske', atki: 'Atkı', canta: 'Çanta' };
 export const LISTE = {}; const YER = new Map(), kap = Object.fromEntries(ALAN.map(a => [a[0], a[1]]));
 for (const b in BOLUM) LISTE[b] = [];
-const gercek = new Set(); for (const [L, y] of [[TEMEL, 0], [UST, 0], [ALT, 0], [BAS, 0], [YEDEK, 1]]) for (const p of L || []) { if (!LISTE[p.b] || !(p.no > 0) || p.no >= kap[p.b] || YER.has(p.b + p.no)) { console.warn('kişi listesi: geçersiz ya da çift', p); continue; } if (!y) gercek.add(p.b + (p.c ?? 2)).add(p.b + '2'); p.y = y; YER.set(p.b + p.no, p); LISTE[p.b].push(p); }
+const gercek = new Set(); for (const [L, y] of [[TEMEL, 0], [UST, 0], [ALT, 0], [GECE, 0], [BAS, 0], [YEDEK, 1]]) for (const p of L || []) { if (!LISTE[p.b] || !(p.no > 0) || p.no >= kap[p.b] || YER.has(p.b + p.no)) { console.warn('kişi listesi: geçersiz ya da çift', p); continue; } if (!y) gercek.add(p.b + (p.c ?? 2)).add(p.b + '2'); p.y = y; YER.set(p.b + p.no, p); LISTE[p.b].push(p); }
 export const parcaBul = (b, no, cins) => { const p = no ? YER.get(b + no) : null; return p && (cins == null || (p.c ?? 2) === 2 || p.c === cins) ? p : null; };
 export const uygun = (b, cins) => { const L = LISTE[b].filter(p => (p.c ?? 2) === 2 || p.c === cins), g = L.filter(p => !p.y); return g.length >= 4 ? g : L; }; // yedekler yalnız gerçek parça azken gösterilir
 export const dosyalar = (p, cins) => p ? [p.d, ...(p.ek || [])].map(d => d + (cins ? '-k' : '-e')) : [];
