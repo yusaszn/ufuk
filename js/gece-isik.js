@@ -106,7 +106,7 @@ Object.assign(GI, {
   // p: oyuncu, L: trafik, H: yayalar { x, y, z }, ben: yürüyen oyuncu ya da null
   golge(scene, dt, p, L, H, ben) {
     if (!this.gM) this.golgeKur(scene); const D = this.gB.array, cap = this.gN, R = this.mob ? 38 : 70; let n = 0; const koy = (x, y, z, ux, uy, uz, vx, vy, vz, a, t, r) => { if (n >= cap) return; const o = n++ * 12; D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = a; D[o + 4] = ux; D[o + 5] = uy; D[o + 6] = uz; D[o + 7] = t; D[o + 8] = vx; D[o + 9] = vy; D[o + 10] = vz; D[o + 11] = r; };
-    if (ben) koy(ben.x, ben.y + .025, ben.z, .46, 0, 0, 0, 0, .46, .5, 0, R);
+    if (ben) koy(ben.x, ben.y + .025, ben.z, .46, 0, 0, 0, 0, .46, .5, 0, R); this.AYK?.(koy, R); /* ayak altı: kisi-isik.js */
     if (L) for (const c of L) { const d = Math.abs(c.pos.x - p.x) + Math.abs(c.pos.z - p.z); if (d > R * 1.3) continue; const f = c.fw, N = c._n || c.n || { x: 0, y: 1, z: 0 }, w = c.s.W * .66, l = c.s.L * .58, ny = Math.max(N.y, .4), fy = -(f.x * N.x + f.z * N.z) / ny, sy = -(f.z * N.x - f.x * N.z) / ny; koy(c.pos.x, c.pos.y - c.s.comY + .045, c.pos.z, f.z * w, sy * w, -f.x * w, f.x * l, fy * l, f.z * l, .74, 1, R); }
     if (H) for (const w of H) if (w && w.x !== undefined && Math.abs(w.x - p.x) + Math.abs(w.z - p.z) < R) koy(w.x, (w.y || 0) + .025, w.z, .44, 0, 0, 0, 0, .44, .46, 0, R * .75);
     if ((this.gT -= dt) < 0) { this.gT = .4; const G = this.gL; G.length = 0; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const q = PARK.get(pkey(p.x + i * PK, p.z + j * PK)); if (q) for (const m of q) if (Math.abs(m[12] - p.x) + Math.abs(m[14] - p.z) < R * 1.2) G.push(m); } }
