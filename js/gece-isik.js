@@ -20,7 +20,7 @@ float D=.38+.56*mix(1.,min(sqrt(bb)/max(b.w,.3),1.),smoothstep(.6,2.5,b.w)),us=s
 if(uGiC.z>.01&&cp.y<.4&&cp.y>-.6&&us>.5){float t=(.6-cp.y)/max(L.y,1.);vec2 lh=vec2(L.x*uGiC.y-L.z*uGiC.x,L.x*uGiC.x+L.z*uGiC.y)*t,e=abs(cl+lh)-uGiB.xy;float s=.1+.3*length(lh);gz=mix(1.,smoothstep(-s,s,max(e.x,e.y)),uGiC.z);}
 float iso=(.55+.45*n.y)*smoothstep(H+2.5,H-1.5,yr),se=.13*exp(-max(yr,0.)*.3)*(.55-.45*n.y);vec3 E=a.rgb*(f*yk*uGiK.w/(1.+.5*max(l*uGiK.w-.4,0.)));o=E*(mix(iso,k*gz,D)+se);gi_L=ln;gi_S=E*(D*min(d0/d,3.2)*cut/c0*gz);}}}
 if(uGiB.z+uGiB.w>.002){float yk=smoothstep(1.7,.2,abs(cp.y)),zf=cl.y-uGiB.y,zr=-cl.y-uGiB.y;if(yk>0.&&max(zf,zr)<16.){float x2=cl.x*cl.x,u=.35+.65*max(n.y,0.),z=max(zf,0.),r=max(zr,0.);
-o+=vec3(1.,.97,.9)*(uGiB.z*yk*u*smoothstep(-1.1,1.6,zf)*exp(-z*.2-x2/(2.6+z*z*.34)));vec2 x3=abs(cl.x)-vec2(uGiB.x*.62,0.);o+=vec3(1.,.035,.018)*(uGiB.w*yk*(.3+.7*max(n.y,0.))*smoothstep(-.25,.55,zr)*(exp(-r*.62-x3.x*x3.x/(.5+r*r*.5))));}}
+o+=vec3(1.,.97,.9)*(uGiB.z*yk*u*smoothstep(-1.1,1.6,zf)*exp(-z*.2-x2/(2.6+z*z*.34)));vec2 x3=abs(cl.x)-vec2(uGiB.x*.62,0.);o+=vec3(1.,.035,.018)*(uGiB.w*yk*(.3+.7*max(n.y,0.))*smoothstep(-.25,.55,zr)*(1.3*exp(-r*1.05-x3.x*x3.x/(.28+r*r*.3))));}}
 return o+vec3(.62,.74,1.)*(uGiS.z*(.5+.5*n.y))*mix(gz,1.,.6);}
 // ıslak zemin için: bakışın yansıma yönünde (r, dünya) lamba düzlemine çıkıp orada parlayan lambayı okur
 vec3 giYansi(vec3 w,vec3 r){if(uGiK.w<.004||r.y<.02)return vec3(0.);vec2 q0=(w.xz-uGiK.xy)*uGiK.z+.5;vec4 a=texture2D(uGhar,q0);float l=dot(a.rgb,vec3(.3,.5,.2));float H=l>.0008?max(texture2D(uGhar2,q0).z/l,1.):7.;vec2 q=(w.xz+r.xz*min(H/r.y,60.)-uGiK.xy)*uGiK.z;float f=smoothstep(.5,.41,max(abs(q.x),abs(q.y)));if(f<=0.)return vec3(0.);vec3 c=texture2D(uGhar,q+.5).rgb;float m=min(max(c.r,max(c.g,c.b)),1.6);return c*(m*m*m*f*uGiK.w);}
@@ -48,7 +48,7 @@ void main(){float r=length(vO),R=vD.z,H=vH.x,E;vec2 L=-vO;float wn=1.-smoothstep
 if(t==0){float k=r/(H*1.12);E=1.12*pow(1.+k*k,-1.8)*mix(1.,.45,smoothstep(1.,8.,-v));}
 else if(t==1){float s=vD.w,du=max(abs(u)-s,0.)*sign(u),q2=v*v+du*du,k2=q2/(3.6+1.1*H);E=smoothstep(-.25,.35,v)*pow(1.+k2,-1.2);L=-(n*v+vec2(-n.y,n.x)*du);}
 else if(t==2){float w=.95+.2*max(v,0.);E=smoothstep(.0,3.5,v)*exp(-u*u/(w*w)-v*.075);}
-else if(t==3){E=smoothstep(-.1,.7,v)*exp(-v*.6-u*u/(1.+v*v*.5));}
+else if(t==3){E=smoothstep(-.1,.7,v)*1.2*exp(-v*.95-u*u/(.8+v*v*.36));}
 else{float k=r/(H*1.1+.6);E=pow(1.+k*k,-1.4);}
 vec3 c=vC.rgb*(E*wn);float l=dot(c,vec3(.3,.5,.2));o0=vec4(c,l*vH.y);o1=vec4(L*l,l*H,l*length(L));}`;
 const N12 = 12;
@@ -70,11 +70,11 @@ export const GI = {
   },
   // her karede çizimden hemen önce (gfx.js/Post): R çizici, cam kamera, gece 0..1
   ciz(R, cam, gece, ic) {
-    this.gece = gece; ic = ic || this.icte; this.ic = ic ? 1 : 0; const K = GU.uGiK.value, S = GU.uGiS.value, g = kis(gece * 1.5, 0, 1); K.w = ic || this.kapali ? 0 : g * this.guc; S.z = ic ? 0 : gece * .02; if (ic) { GU.uGiB.value.z = GU.uGiB.value.w = 0; } if (K.w < .004) return; if (!this.rt && !this.hazirla(R)) { K.w = 0; return; }
+    this.gece = gece; ic = ic || this.icte; this.ic = ic ? 1 : 0; const K = GU.uGiK.value, S = GU.uGiS.value, g = kis(gece * 1.5, 0, 1); K.w = ic || this.kapali ? 0 : (g < .05 && this.flas ? .3 : g) * this.guc; if (g < .05 && this.flas) this._s = -1; S.z = ic ? 0 : Math.max(gece * .02, this.flas ? .0006 : 0); if (ic) { GU.uGiB.value.z = GU.uGiB.value.w = 0; } if (K.w < .004) return; if (!this.rt && !this.hazirla(R)) { K.w = 0; return; }
     const e = cam.matrixWorld.elements, h = Math.hypot(e[8], e[10]) || 1, il = this.boy * .33, cx = Math.round((e[12] - e[8] / h * il) / 8) * 8, cz = Math.round((e[14] - e[10] / h * il) / 8) * 8, yer = cx !== this._x || cz !== this._z, yeni = yer || this._s !== this.sur; this.kare = (this.kare || 0) + 1;
     if (yeni) { this._x = cx; this._z = cz; this._s = this.sur; S.x = Math.round(e[13]); this.topla(cx, cz, S.x); K.set(cx, cz, 1 / this.boy, K.w); }
     const dn = this.dn; if (yeni || !this.mob || this.kare % 3 === 0) this.devingen(cx, cz, S.x); if (!yeni && !this.dn && !dn || !yeni && this.mob && this.kare % 3) return;
-    this.mt.uniforms.uM.value.set(cx, cz, 1 / this.boy); const t = R.getRenderTarget(), ac = R.autoClear; R.setRenderTarget(this.rt); R.getClearColor(CC); const ca = R.getClearAlpha(); R.setClearColor(0, 0); R.autoClear = false; R.clear(true, false, false); R.render(this.sc, this.cam); R.setClearColor(CC, ca); R.autoClear = ac; R.setRenderTarget(t);
+    this.mt.uniforms.uM.value.set(cx, cz, 1 / this.boy); const t = R.getRenderTarget(), ac = R.autoClear; R.setRenderTarget(this.rt); R.getClearColor(CC); const ca = R.getClearAlpha(); R.setClearColor(0, 0); R.autoClear = false; R.clear(true, false, false); this.A.visible = this.n > 0 && g >= .05; R.render(this.sc, this.cam); R.setClearColor(CC, ca); R.autoClear = ac; R.setRenderTarget(t);
   },
   topla(cx, cz, y0) { const b = this.A.userData.b, D = b.array, h = this.boy / 2, cap = this.cap; let n = 0; for (const a of this.KR.values()) for (let i = 0; i < a.length && n < cap; i += N12) { const r = a[i + 10]; if (Math.abs(a[i] - cx) > h + r || Math.abs(a[i + 2] - cz) > h + r) continue; const o = n++ * N12; for (let j = 0; j < N12; j++) D[o + j] = a[i + j]; D[o + 1] -= y0; } this.n = n; this.A.geometry.instanceCount = n; this.A.visible = n > 0; b.clearUpdateRanges(); b.addUpdateRange(0, n * N12); b.needsUpdate = true; },
   devingen(cx, cz, y0) {

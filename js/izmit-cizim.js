@@ -4,7 +4,7 @@ import { THREE, U, SKY, std, rep, canvas, tex, heightToNormal, fillNoise, wrapAt
 import { clamp, rng, smooth, Noise } from './util.js';
 import { refujCiz, kamaCiz, yonLevha, darAra } from './izmit-yol.js';
 import { dokuEk, YF, YUV, YAS, YBOY, YKAL, YBAN, YKAS, YNOR, kasisKur, kasisCiz } from './yol-doku.js';
-import { Cim } from './doga-cim.js'; import { dalgaDoku, denizMat, ufuk, uzakIsik } from './doga-su.js';
+import { Cim } from './doga-cim.js'; import { dalgaDoku, denizMat, ufuk, uzakIsik, denizGeo, denizBagla } from './doga-su.js'; import { SU } from './su-dalga.js';
 const { kurBina } = await import('./izmit-bina.js').catch(e => (console.warn('izmit-bina.js yok: ' + e.message), {}));
 
 const KARO = 256, NTX = 56, NTZ = 70, SEG = 64, V = SEG + 1, nz = new Noise(8), kar = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 13; return (Math.imul(h, 0x5bd1e995) >>> 0) / 4294967296; };
@@ -138,7 +138,7 @@ vec4 c=LAY(0.,.23);float cz;vec3 tt=tarla(P,cz);c.rgb*=mix(vec3(1.),vec3(.62,.66
 c.rgb*=mix(vec3(.74,.83,.7),vec3(1.07,1.03,.95),smoothstep(.34,.66,nB.b*.55+nA.g*.45));c.rgb=mix(vec3(dot(c.rgb,vec3(.35,.5,.15))),c.rgb,.8)*vec3(.98,.97,.98);vec3 n=TG(tGN,P,.23,0.).xyz;float urb=lc.r,wd=clamp(smoothstep(.3,1.05,urb*.9+(nB.b-.5)*.9)*.85+lc.b*step(tt.y,.8)*(1.-cz)*.9+smoothstep(.6,.95,nA.b*.6+nB.r*.4)*.4+lc.g*.3,0.,1.),wr=smoothstep(.24,.4,sl+(nB.r-.5)*.12),wa=smoothstep(.7,.1,vWP.y+(nB.g-.5)*.8);
 vec3 ut=mix(vec3(.86,.88,.84),vec3(.92,1.06,1.3),max(urb,.35));BL(1.,.31,wd,ut)BL(3.,.2,wa,vec3(.8,.82,.84))BL(2.,.085,wr,vec3(.95,.92,.86))
 c.rgb*=(.76+.48*nA.r)*(.86+.28*nB.g);{vec2 bm=${uzakMi === 0 ? 'texture2D(tAv,(P+vec2(7168.,8896.))/2048.).rg' : 'vec2(0.,.3)'};float pv=max(bm.r,smoothstep(.7,.86,urb)*.85*(1.-lc.a))+(nB.b-.5)*.5+(nA.g-.5)*.3;pv=smoothstep(.36,.56,pv)*step(.7,vWP.y)*(1.-wr);if(pv>.01){vec3 pc=mix(textureGrad(tY,vec3(P*.19,5.),dFdx(P)*.19,dFdy(P)*.19).rgb*vec3(.8,.78,.74),textureGrad(tY,vec3(P*.36,1.),dFdx(P)*.36,dFdy(P)*.36).rgb*vec3(.86,.84,.8),smoothstep(.42,.58,bm.g));pc*=.72+.4*nB.r+.22*(nA.b-.5);c.rgb=mix(c.rgb,pc/((.76+.48*nA.r)*(.86+.28*nB.g)),pv);n=mix(n,vec3(.5,.5,1.),pv*.8);iv=pv;}}
-float wt=uWet*.6+smoothstep(.9,.0,vWP.y)*.5;c.rgb*=1.-.42*min(wt,1.);gR=mix(.95,.45,min(wt,1.)*.7);${uzakMi === 0 ? 'if(iv>.05){c.rgb/=1.-.3*min(wt,1.);islan(vWP,0.,0.,iv*(1.-uz),c.rgb,gR);}' : ''}diffuseColor.rgb=mix(c.rgb,cu*(1.-.3*uWet),uz);gN=vec3((n.xy*2.-1.)*(.25+.75*near)*1.15*(1.-uz),0.);}else diffuseColor.rgb=cu*(1.-.3*uWet);`}}`);
+float ikm=smoothstep(.34,.1,vWP.y+(nB.g-.5)*.16-.05*sin(uTime*.92+P.x*.047+P.y*.039))*step(-8.,vWP.y),wt=uWet*.6+smoothstep(.9,.0,vWP.y)*.3+ikm*.55;c.rgb*=1.-.42*min(wt,1.);gR=mix(mix(.95,.45,min(wt,1.)*.7),.2,ikm*.8);${uzakMi === 0 ? 'if(iv>.05){c.rgb/=1.-.3*min(wt,1.);islan(vWP,0.,0.,iv*(1.-uz),c.rgb,gR);}' : ''}diffuseColor.rgb=mix(c.rgb,cu*(1.-.3*uWet),uz);gN=vec3((n.xy*2.-1.)*(.25+.75*near)*1.15*(1.-uz),0.);}else diffuseColor.rgb=cu*(1.-.3*uWet);`}}`);
     if (uzakMi === 2) rep(sh, 'fragmentShader', 'vec3 gN;float gR;', 'vec3 gN,vWNo;float gR;');
     rep(sh, 'fragmentShader', '#include <roughnessmap_fragment>', 'float roughnessFactor=gR;'); rep(sh, 'fragmentShader', '#include <normal_fragment_maps>', uzakMi === 2 ? 'normal=normalize((viewMatrix*vec4(vWNo,0.)).xyz);' : 'normal=normalize(normal+(viewMatrix*vec4(gN.x,0.,-gN.y,0.)).xyz);' + (uzakMi === 0 ? NORM : '')); if (uzakMi === 0) { rep(sh, 'fragmentShader', '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + ISIK2); rep(sh, 'fragmentShader', '#include <dithering_fragment>', '#include <dithering_fragment>\n' + ALFA); }
   }, 'izarz' + (uzakMi || 0));
@@ -224,10 +224,10 @@ export class IzmitView {
     this.scene.add(this.uz);
   }
   suKur(tD) {
-    const tN = dalgaDoku(this.mob ? 128 : 256); ufuk(this.scene); this.ui = uzakIsik(this.W, this.scene, this.mob);
-    const s = this.sea = new THREE.Mesh(new THREE.PlaneGeometry(30000, 32000, 40, 40).rotateX(-Math.PI / 2), denizMat(tN, tD, 1, this.mob)); s.renderOrder = 3; s.frustumCulled = false; this.scene.add(s);
+    const tN = dalgaDoku(this.mob ? 128 : 256, !this.mob); ufuk(this.scene); this.ui = uzakIsik(this.W, this.scene, this.mob);
+    const s = this.sea = new THREE.Mesh(denizGeo(this.mob), denizMat(tN, tD, 1, this.mob)); s.renderOrder = 3; s.frustumCulled = false; this.scene.add(s);
     const P = [], I = []; for (const w of this.Z.M.water) { const c = w.p.map(p => new THREE.Vector2(p[0], p[1])); if (c.length > 2 && c[0].distanceTo(c[c.length - 1]) < .01) c.pop(); const o = P.length / 3; for (const p of c) P.push(p.x, w.y, p.y); for (const [a, b, e] of THREE.ShapeUtils.triangulateShape(c, [])) { const A = c[a], B = c[b], C = c[e]; (B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x) > 0 ? I.push(o + a, o + e, o + b) : I.push(o + a, o + b, o + e); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); const m = this.gol = new THREE.Mesh(g, denizMat(tN, tD, 0, this.mob)); m.renderOrder = 3; m.frustumCulled = false; this.scene.add(m);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); const m = this.gol = new THREE.Mesh(g, denizMat(tN, tD, 0, this.mob)); m.renderOrder = 3; m.frustumCulled = false; this.scene.add(m); denizBagla(s, m, this.mob); SU.kur(this.W, this.scene, this.mob);
   }
 
   // ---------- arazi karosu: ad=4 m yakın (256 m), ad=8 m orta (512 m) ----------
@@ -443,6 +443,6 @@ export class IzmitView {
     const t0 = performance.now(), k = Math.floor(p.x / 40) + '_' + Math.floor(p.z / 40); if (k !== this.key) { this.key = k; this.plan(p); } this.adim(t0 + this.butce * (t0 < this.acele ? 2 : 1));
     const c = cam || p, md = this.mob ? .6 : 1; for (const b of this.yer.values()) { const d = Math.max(Math.abs(b.ox + 128 - c.x), Math.abs(b.oz + 128 - c.z)) - 128; if (b.a) { const l = d < 210 * md ? 0 : 1; if (l !== b.a.userData.l) { b.a.userData.l = l; b.a.geometry = b.a.userData.geo[l]; } b.a.castShadow = d < 120; } if (b.y) b.y.castShadow = d < 90; }
     for (const b of this.orta.values()) if (b.a) { const d = Math.max(Math.abs(b.ox + 256 - c.x), Math.abs(b.oz + 256 - c.z)) - 256, l = (d < 650 ? 0 : d < 1100 ? 1 : 2) + (this.mob ? 1 : 0); if (l !== b.a.userData.l) { b.a.userData.l = l; b.a.geometry = b.a.userData.geo[l]; } }
-    this.ot?.update(cam || p); this.ui.visible = U.uNight.value > .25; this.doga?.(p, dt, t, cam); this.bina?.update?.(p, dt, t); this.sure = performance.now() - t0;
+    this.ot?.update(cam || p); SU.isik?.(cam || p); this.ui.visible = U.uNight.value > .25; this.doga?.(p, dt, t, cam); this.bina?.update?.(p, dt, t); this.sure = performance.now() - t0;
   }
 }

@@ -4,7 +4,7 @@ import { CarView } from './car.js';
 const { random, min, max } = Math, ara = (a, b) => a + random() * (b - a);
 export function araba(C, i) { const g = new CarView('pol', '#f1f3f5', 0, '41 A 1' + String(10 + i % 80)); g.setLed?.('#ffffff'); C.scene.add(g.g, g.sh); return g; }
 export function duman(C, q, dt) { // motor dumanı: hasarla koyulaşır
-  q.dum -= dt; if (q.dum > 0 || q.d > 160) return; q.dum = q.olu ? C.mob ? .16 : .09 : .2; const v = q.v, p = v.pos, k = q.olu ? .22 : .5; C.fx.add(p.x + v.fw.x * 1.6 + ara(-.3, .3), p.y + .5, p.z + v.fw.z * 1.6 + ara(-.3, .3), v.vel.x * .4 + ara(-.3, .3), ara(.9, 1.8), v.vel.z * .4 + ara(-.3, .3), ara(1.1, 2), .35, 1.5, k, k, k * 1.03, q.olu ? .42 : .25, -.4);
+  q.dum -= dt; if (q.olu && !q.ptl && C.fx.yangin) { q.ptl = 1; const a = q.v; C.fx.patla(a.pos.x + a.fw.x * 1.6, a.pos.y + .4, a.pos.z + a.fw.z * 1.6, .32, { yanik: 0 }); C.fx.yangin(o => { if (!q.olu || q.v !== a) return false; o.x = a.pos.x + a.fw.x * 1.5; o.y = a.pos.y + .3; o.z = a.pos.z + a.fw.z * 1.5; o.vx = a.vel.x * .9; o.vz = a.vel.z * .9; }, 14, .95); } if (q.dum > 0 || q.d > 160) return; q.dum = q.olu ? C.mob ? .16 : .09 : .2; const v = q.v, p = v.pos, k = q.olu ? .22 : .5; C.fx.add(p.x + v.fw.x * 1.6 + ara(-.3, .3), p.y + .5, p.z + v.fw.z * 1.6 + ara(-.3, .3), v.vel.x * .4 + ara(-.3, .3), ara(.9, 1.8), v.vel.z * .4 + ara(-.3, .3), ara(1.1, 2), .35, 1.5, k, k, k * 1.03, q.olu ? .42 : .25, -.4);
 }
 // ---------- memur kılığı: lacivert giysi, yelek, şapka (arma yok, yalnız POLİS yazısı) ----------
 export const KILIK = ['012111113', '002111113', '022111116', '011111113'];
