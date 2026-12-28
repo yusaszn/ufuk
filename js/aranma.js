@@ -43,7 +43,7 @@ const ayak = () => yuru() ? C.yaya().ys : yer().pos.y - (yer().s?.comY || .5);
 // ---------- kural: ne zaman yok, ne zaman donuk ----------
 const acik = () => D.k !== 0;
 function donuk() {
-  if (C.race.on) return 'yarış'; const M = C.ms(); if (M?.on) return 'meslek'; if (C.gorev()?.on) return 'yük'; if (KAR.ortak?.R?.faz === 1 || KAR.cete?.on) return 'görev'; if (KAR.ev?.ic) return 'ev'; if (KAR.disko?.ic || KAR.salon?.ic) return 'içeride'; if (C.yaya()?.yl === 2) return 'heli'; if (KAR.basladi === false) return 'anlatım';
+  if (C.race.on) return 'yarış'; const M = C.ms(); if (M?.on) return 'meslek'; if (C.gorev()?.on) return 'yük'; if (KAR.ortak?.R?.faz === 1 && !KAR.ortak.K?.yildiz || KAR.cete?.on) return 'görev'; if (KAR.ev?.ic) return 'ev'; if (KAR.disko?.ic || KAR.salon?.ic) return 'içeride'; if (C.yaya()?.yl === 2) return 'heli'; if (KAR.basladi === false) return 'anlatım';
   if (D.s < 600 && KAR.depo('hedef').ip > 0 && !S.dene) return 'anlatım'; return '';
 }
 function tanik(x, z, silah) { // olayı gören ya da duyan biri var mı
@@ -53,7 +53,7 @@ function tanik(x, z, silah) { // olayı gören ya da duyan biri var mı
 function isit(n, en = 0) { const y0 = S.y; S.isi = clamp(max(S.isi + n, en), 0, 260); let y = 0; while (y < 5 && S.isi >= ESIK[y + 1]) y++; if (y > S.y) { S.y = y; if (!y0) basla(); S.kT = KUR[y].ara; S.kt = max(S.kt, S.kT); hud(); KAR.yay('aranma', { y, neden: 'suç' }); C.snd.tone(520, 700, .09, .1, 'triangle'); } }
 function suc(tur, x, z, k = 1) {
   if (!C || !W?.izmit || !acik() || S.bus || CAN.baygin) return 0; const p = yer().pos; x ??= p.x; z ??= p.z; if (!sahip() && donuk()) return 0;
-  if (tur === 'sivil') { if (!tanik(x, z, k > 1)) return 0; isitY(k > 1 ? 14 : 10); } else if (tur === 'polise') { S.ates = S.t; isitY(S.y >= 2 ? 3 * k : 8, 30); } else if (tur === 'polis') { S.ates = S.t; isitY(24, 70); } else if (tur === 'carp') { if (S.isi < 95) isitY(clamp(k * .55, 1, 9), 10); } else return 0;
+  if (tur === 'sivil') { if (!tanik(x, z, k > 1)) return 0; isitY(k > 1 ? 14 : 10); } else if (tur === 'polise') { S.ates = S.t; isitY(S.y >= 2 ? 3 * k : 8, 30); } else if (tur === 'polis') { S.ates = S.t; isitY(24, 70); } else if (tur === 'carp') { if (S.isi < 95) isitY(clamp(k * .55, 1, 9), 10); } else if (tur === 'soygun') isitY(0, ESIK[clamp(k | 0, 1, 5)]); else return 0;
   if (S.hal !== 1) { S.gx = p.x; S.gz = p.z; S.izB = b; if (S.hal === 2) { S.kx = p.x; S.kz = p.z; } } return S.y;
 }
 function basla() { const p = yer().pos; S.hal = 1; S.bT = S.iT = S.t; S.cag = 16 + S.y * 3; /* ihbar: ilk görene dek yerini bilirler */ S.gt = S.t; S.gx = S.kx = p.x; S.gz = S.kz = p.z; S.kr = KUR[S.y].r; S.kT = S.kt = KUR[S.y].ara; S.izB = b; S.dg = 1.2; S.yak = 0; for (const q of L) q.git = 0; if (!D.g) { D.g = 1; KAR.kaydet(); C.toast('Polis peşinde. Gözden kaybol, boya ya da eve gir', 4.5); } }
@@ -244,7 +244,7 @@ function engKur(o) {
   if (!E.n) { ENG = null; return 0; } CIZ.engelKur(C, E); return 1;
 }
 function engKare(dt, o, vp) {
-  const p = o.pos; if (!ENG) { if (S.y >= 4 && S.hal === 1 && !yuru() && vp > 11 && (engT -= dt) < 0) { engT = engKur(o) ? 26 : 1.2; } return; } const E = ENG, dx = E.x - p.x, dz = E.z - p.z, d = hypot(dx, dz), v = vel(); E.t += dt; CIZ.engelKare(C, E, dt, P); if (d < 60) E.g = 1;
+  const p = o.pos; if (!ENG) { if ((S.y >= 4 || KAR.ortak?.K?.yildiz && S.y > 2) && S.hal === 1 && !yuru() && vp > 11 && (engT -= dt) < 0) { engT = engKur(o) ? 26 : 1.2; } return; } const E = ENG, dx = E.x - p.x, dz = E.z - p.z, d = hypot(dx, dz), v = vel(); E.t += dt; CIZ.engelKare(C, E, dt, P); if (d < 60) E.g = 1;
   if ((E.g && d > 45 && dx * v.x + dz * v.z < 0) || E.L.every(q => q.olu || q.terk)) { for (const q of E.L) { q.engel = 0; q.yol = null; q.tr = -1; q.sira = bosSira(); } E.bit = 1; } if (E.bit || d > 430 || E.t > 45 && d > 120) { if (!E.bit) { for (const q of E.L) q.engel = 0; E.bit = 1; } if (!gorunur(E.x, E.y, E.z) || d > 200) engelSil(); }
 }
 function engelSil() { if (ENG) { for (const q of ENG.L) q.engel = 0; ENG = null; } CIZ.engelSil(); }

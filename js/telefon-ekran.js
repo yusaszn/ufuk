@@ -101,7 +101,7 @@ export default function (KAR, C, TEL) {
     ev(t) {
       const g = el('div', 'ev'), sl = el('div', 'sl'), sa = el('div', 'sa'), yer = C.W.izmit ? C.W.yer(ben().x, ben().z, ben().y) : null; sa.append(el('b', '', saat.textContent), el('span', '', yer ? [yer.mah, 'İzmit'].filter((a, i, L) => a && L.indexOf(a) === i).join(', ') : 'Ada')); sl.append(sa);
       const w = el('button', 'wd'), h = KAR.hedef; w.type = 'button'; w.style.marginTop = '14px'; w.append(el('small', '', 'Nakit'), el('b', '', tl(KAR.para))); if (h?.ad) { w.append(el('small', '', 'Hedef: ' + h.ad)); if (h.oran !== undefined) { const c = el('i', 'cb'); c.style.setProperty('--v', min(1, max(0, h.oran)) * 100 + '%'); w.append(c); } } w.onclick = () => { snd.click(); git(h?.ad ? 'hedefler' : 'cuzdan'); }; sl.append(w); const r = el('div', 'gr');
-      for (const a of [...HEP, ...TEL.EK]) { if (a.gor && !a.gor()) continue; const b = el('button', 'ap'); b.type = 'button'; b.dataset.id = a.id; b.style.setProperty('--c', a.renk || '#59626f'); b.append(simge(a.ikon || IK[a.id] || EV), D.createTextNode(a.ad)); b.onclick = () => { snd.click(); basla(a.id); }; r.append(b); } g.append(sl, r); queueMicrotask(rozetler); return g;
+      for (const a of [...TEL.EK.filter(a => a.one), ...HEP, ...TEL.EK.filter(a => !a.one)]) { if (a.gor && !a.gor()) continue; const b = el('button', 'ap'); b.type = 'button'; b.dataset.id = a.id; b.style.setProperty('--c', a.renk || '#59626f'); b.append(simge(a.ikon || IK[a.id] || EV), D.createTextNode(a.ad)); b.onclick = () => { snd.click(); basla(a.id); }; r.append(b); } g.append(sl, r); queueMicrotask(rozetler); return g;
     },
     // ---------- arabalarım ----------
     arabalar(t) {

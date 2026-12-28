@@ -3,7 +3,7 @@
 const ARACI = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const BUZ = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
 const EN = 11, DC_EN = 6000, MQ_EN = 14000, ROLE_EN = 1500; // en çok kişi (benden başka), en uzun mesajlar
-const YOK = 'Bağlantı sunucusuna ulaşılamadı, birazdan tekrar dene.', KOPUK = 'Bağlantı sunucusu koptu, yeniden deneniyor.', YAVAS = 'Doğrudan bağlanılamayan arkadaş var: arabası gecikmeli görünür, ses gitmez.';
+const YOK = 'Bağlantı sunucusuna ulaşılamadı, birazdan tekrar dene.', KOPUK = 'Bağlantı sunucusu koptu, yeniden deneniyor.', YAVAS = 'Doğrudan bağlanılamayan arkadaş var: arabası gecikmeli görünür, yakından konuşma gitmez, telefonla ara.';
 const enc = new TextEncoder(), dec = new TextDecoder(), hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join(''), rnd = n => crypto.getRandomValues(new Uint8Array(n)), sn = () => performance.now() / 1000, KIM = /^[0-9a-f]{16}$/, nes = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const pcKapat = p => { const c = p.pc; p.pc = p.dc = null; p.acik = false; if (c) { c.onicecandidate = c.onconnectionstatechange = null; try { c.close(); } catch { } } };
 // jeton kovası: saniyede h, birikimde en çok b
@@ -64,6 +64,8 @@ export class P2P {
     if (!this.kod) return; this.sonO = o; const ses = typeof o.v === 'string' && this.sesi; let s = null, s0 = null; for (const p of this.peers.values()) if (p.acik && p.dc.readyState === 'open' && p.dc.bufferedAmount < 24000) { const uz = ses && !ses(p.id), y = uz ? s0 ??= JSON.stringify({ ...o, v: 1 }) : s ??= JSON.stringify(o); if (y.length > DC_EN) continue; try { p.dc.send(y); } catch { } } // ses yalnız yakındakine
     if (this.isteyen) { const n = sn(); if (n - this.rT < .195) return; this.rT = n; const d = { ...o }; if (typeof d.v === 'string') d.v = 1; if (JSON.stringify(d).length < ROLE_EN) this.yay('/r/' + this.id, { t: 's', d }, this.roleYolu(n)); }
   }
+  // arama sesi yavaş yoldan: yalnız o kişiye şifreli, tek aracıdan, saniyede en çok 5 küçük ileti (yalnız konuşurken)
+  sesRole(id, v) { const p = this.peers.get(id); if (!this.kod || !p?.el || p.acik || v.length > 900 || !(p.jG ||= kova(5, 8))()) return false; const a = this.A.find(a => a.acik && p.yol.includes(a.ad)) || this.A.find(a => a.acik); if (!a) return false; this.yay('/' + id, { t: 'v', v, to: id }, [a]).catch(() => { }); return true; }
   async leave() { this.kapat(); }
   elveda() { if (!this.kod) return; for (const p of this.peers.values()) if (p.acik) try { p.dc.send('!b'); p.dc.send('!b'); } catch { } for (const a of this.A) a.yayinla(this.kok + '/a', this.bye); }
   kapat() {
@@ -83,6 +85,7 @@ export class P2P {
     if (s === 'r/' + m.i) { const p = this.peers.get(m.i); if (p?.el && m.t === 's' && !p.acik && m.n > p.rn) { p.rn = m.n; p.son = n; p.suphe = 0; this.ver(p, m.d); } return; }
     if (s !== this.id || m.to !== this.id) return; if (m.t === 'f') { if (n - this.oyT < 15) { if (this.oy?.tur !== tur) { const o = this.oy = { tur, k: new Set() }; setTimeout(() => { if (this.oy === o) this.oy = null; if (tur === this.tur && o.k.size > [...this.peers.values()].filter(p => p.el).length) this.kayip('Oda dolu (en çok 12 kişi).'); }, 2500); } if (this.oy.k.size < 40) this.oy.k.add(m.i); } return; }
     const p = this.tani(m.i); if (!p) return; p.el = true; p.son = n; p.suphe = 0; const ben = this.id < p.id; // küçük kimlik teklif eder
+    if (m.t === 'v') { if (!p.acik && p.var && typeof m.v === 'string' && m.v.length < 1000 && (p.jS ||= kova(6, 12))()) this.cb.onSes?.(p.id, m.v); return; }
     if (m.t === 'h') { if (!p.acik && !p.pc && ben) p.sira = Math.min(p.sira, n); else if (!p.acik && !ben && n - p.hT > 2) this.selam(p); }
     else if (m.t === 'o' && !ben && this.sdp(m) && m.k > p.k) { if (n - p.oT < .5) return; p.oT = n; this.yanitla(p, m); }
     else if (m.t === 'c' && ben && this.sdp(m) && m.k === p.k && p.pc?.signalingState === 'have-local-offer') { const c = p.pc; p.is = p.is.then(() => c.setRemoteDescription({ type: 'answer', sdp: m.sdp })).then(() => this.adaylar(p, c)).catch(() => { }); }
@@ -105,7 +108,7 @@ export class P2P {
     pcKapat(p); const c = p.pc = new RTCPeerConnection({ iceServers: this.o.buz }), d = p.dc = c.createDataChannel('u', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 }), n = sn(); p.k = k; p.bas = n; p.gon = false; p.aday = []; let t = 0;
     c.onicecandidate = e => { if (p.pc !== c || !e.candidate?.candidate) return; p.aday.push({ candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid }); if (p.gon && !t) t = setTimeout(() => { t = 0; if (p.pc === c && p.aday.length) this.de(p, { t: 'd', k, c: p.aday.splice(0, 30) }); }, 250); };
     c.onconnectionstatechange = () => { if (p.pc === c && c.connectionState === 'failed') this.koptu(p); };
-    d.onopen = () => { if (p.pc !== c) return; p.acik = true; p.hata = 0; p.dcSon = p.son = sn(); p.lT = 0; this.roleKes(p, true); if (this.sonO) try { d.send(JSON.stringify(this.sonO)); } catch { } /* oyun arka plandaysa da görünelim */ this.bak(); this.tik(); }; d.onclose = () => { if (p.pc === c) { p.suphe = p.suphe || sn(); this.koptu(p); } };
+    d.onopen = () => { if (p.pc !== c) return; p.acik = true; p.hata = 0; p.dcSon = p.son = sn(); p.lT = 0; this.roleKes(p, true); if (this.sonO) try { d.send(JSON.stringify(typeof this.sonO.v === 'string' ? { ...this.sonO, v: 1 } : this.sonO)); } catch { } /* oyun arka plandaysa da görünelim */ this.bak(); this.tik(); }; d.onclose = () => { if (p.pc === c) { p.suphe = p.suphe || sn(); this.koptu(p); } };
     d.onmessage = e => { const s = e.data; if (p.pc !== c || typeof s !== 'string' || s.length > DC_EN || !p.jet()) return; p.son = p.dcSon = sn(); p.suphe = 0; if (s[0] !== '!') { let o; try { o = JSON.parse(s); } catch { return; } return this.ver(p, o); }
       if (s[1] === 'p') { if (s.length < 24) try { d.send('!o' + s.slice(2)); } catch { } } else if (s[1] === 'o') { const r = performance.now() - +s.slice(2); if (r >= 0 && r < 1e4) p.rtt = r; } else if (s[1] === 'b') { this.olu.add(p.id); this.at(p.id); } else if (s[1] === 'l') for (const x of s.slice(2).split(',').slice(0, 12)) if (KIM.test(x) && x !== this.id && !this.peers.has(x)) { const q = this.tani(x); if (q) q.duyum = true; } }; // başkasının tanıdığı ama benim duymadığım oyuncular
     return c;
